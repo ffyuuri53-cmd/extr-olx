@@ -1885,29 +1885,29 @@
       if (badge) {
         if (val === 0) {
           badge.textContent = "FAIXA LIVRE";
-          badge.style.color = "#38bdf8";
-          badge.style.borderColor = "rgba(56, 189, 248, 0.4)";
-          badge.style.background = "rgba(56, 189, 248, 0.15)";
+          badge.style.color = "#CAEF45";
+          badge.style.borderColor = "rgba(202, 239, 69, 0.38)";
+          badge.style.background = "rgba(202, 239, 69, 0.12)";
         } else if (val <= 1000) {
           badge.textContent = "ENTRADA";
-          badge.style.color = "#34d399";
-          badge.style.borderColor = "rgba(52, 211, 153, 0.4)";
-          badge.style.background = "rgba(52, 211, 153, 0.15)";
+          badge.style.color = "#D4D4D4";
+          badge.style.borderColor = "rgba(255, 255, 255, 0.18)";
+          badge.style.background = "rgba(32, 35, 34, 0.9)";
         } else if (val <= 5000) {
           badge.textContent = "INTERMEDIÁRIO";
-          badge.style.color = "#38bdf8";
-          badge.style.borderColor = "rgba(56, 189, 248, 0.4)";
-          badge.style.background = "rgba(56, 189, 248, 0.15)";
+          badge.style.color = "#FFFFFF";
+          badge.style.borderColor = "rgba(255, 255, 255, 0.25)";
+          badge.style.background = "rgba(32, 35, 34, 0.9)";
         } else if (val <= 15000) {
           badge.textContent = "PREMIUM";
-          badge.style.color = "#c084fc";
-          badge.style.borderColor = "rgba(192, 132, 252, 0.4)";
-          badge.style.background = "rgba(192, 132, 252, 0.15)";
+          badge.style.color = "#CAEF45";
+          badge.style.borderColor = "rgba(202, 239, 69, 0.45)";
+          badge.style.background = "rgba(202, 239, 69, 0.14)";
         } else {
           badge.textContent = "ALTO PADRÃO";
-          badge.style.color = "#fbbf24";
-          badge.style.borderColor = "rgba(251, 191, 36, 0.4)";
-          badge.style.background = "rgba(251, 191, 36, 0.15)";
+          badge.style.color = "#000000";
+          badge.style.borderColor = "#CAEF45";
+          badge.style.background = "#CAEF45";
         }
       }
 
@@ -2043,24 +2043,24 @@
       if (statusBadge) {
         if (p === 1) {
           statusBadge.textContent = "Varredura Padrão (1 Pág ~50 anúncios)";
-          statusBadge.style.color = "#38bdf8";
-          statusBadge.style.borderColor = "rgba(56, 189, 248, 0.25)";
-          statusBadge.style.background = "rgba(56, 189, 248, 0.1)";
+          statusBadge.style.color = "#CAEF45";
+          statusBadge.style.borderColor = "rgba(202, 239, 69, 0.38)";
+          statusBadge.style.background = "rgba(202, 239, 69, 0.12)";
         } else if (p <= 5) {
           statusBadge.textContent = `Varredura Profunda (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#34d399";
-          statusBadge.style.borderColor = "rgba(16, 185, 129, 0.35)";
-          statusBadge.style.background = "rgba(16, 185, 129, 0.12)";
+          statusBadge.style.color = "#FFFFFF";
+          statusBadge.style.borderColor = "rgba(255, 255, 255, 0.25)";
+          statusBadge.style.background = "rgba(32, 35, 34, 0.9)";
         } else if (p <= 15) {
           statusBadge.textContent = `Varredura Massiva (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#fbbf24";
-          statusBadge.style.borderColor = "rgba(245, 158, 11, 0.35)";
-          statusBadge.style.background = "rgba(245, 158, 11, 0.12)";
+          statusBadge.style.color = "#CAEF45";
+          statusBadge.style.borderColor = "rgba(202, 239, 69, 0.5)";
+          statusBadge.style.background = "rgba(202, 239, 69, 0.16)";
         } else {
           statusBadge.textContent = `Varredura Extrema (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#f43f5e";
-          statusBadge.style.borderColor = "rgba(244, 63, 94, 0.4)";
-          statusBadge.style.background = "rgba(244, 63, 94, 0.15)";
+          statusBadge.style.color = "#000000";
+          statusBadge.style.borderColor = "#CAEF45";
+          statusBadge.style.background = "#CAEF45";
         }
       }
 
@@ -2456,7 +2456,7 @@
                 <span class="fw-bold-white font-mono">${u.count} puxadas</span>
               </div>
               <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#38bdf8,#10b981);border-radius:4px;"></div>
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#ffffff);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -2482,7 +2482,7 @@
                 <span class="fw-bold-white font-mono">${c.count} consultas</span>
               </div>
               <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#818cf8,#38bdf8);border-radius:4px;"></div>
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#D4D4D4);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -2506,7 +2506,7 @@
                 <span class="fw-bold-white font-mono">${t.count}x</span>
               </div>
               <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:4px;"></div>
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#d8f566);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -2530,8 +2530,8 @@
           datasets: [{
             label: 'Consultas por UF',
             data: values,
-            backgroundColor: 'rgba(56, 189, 248, 0.55)',
-            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(202, 239, 69, 0.45)',
+            borderColor: '#CAEF45',
             borderWidth: 1.5,
             borderRadius: 6
           }]

@@ -1,0 +1,312 @@
+/* ==========================================================================
+   NEXUS EXTRACT • MODULAR DESIGN SYSTEM (PALETA OFICIAL)
+   Paleta: #CAEF45 (Volt Lime) | #202322 (Charcoal) | #000000 | #FFFFFF | #D4D4D4 | #525252
+   ========================================================================== */
+
+:root {
+  --volt-lime: #CAEF45;
+  --volt-lime-hover: #d8f566;
+  --volt-lime-soft: rgba(202, 239, 69, 0.12);
+  --volt-lime-border: rgba(202, 239, 69, 0.38);
+  --volt-lime-glow: 0 0 18px rgba(202, 239, 69, 0.28);
+
+  --charcoal: #202322;
+  --charcoal-elevated: #282c2a;
+  --void-black: #000000;
+  --surface-dark: #111312;
+
+  --neutral-white: #FFFFFF;
+  --neutral-light: #D4D4D4;
+  --neutral-mid: #525252;
+
+  /* Mapeamento Semântico Global */
+  --bg-deep: var(--void-black);
+  --bg-surface: var(--surface-dark);
+  --bg-card: rgba(32, 35, 34, 0.9);
+  --bg-card-hover: rgba(40, 44, 42, 0.96);
+  --bg-input: var(--charcoal);
+
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-focus: var(--volt-lime-border);
+  --border-glow: var(--volt-lime);
+
+  --text-primary: var(--neutral-white);
+  --text-secondary: var(--neutral-light);
+  --text-muted: #8a8f8d;
+
+  --accent-white: var(--neutral-white);
+  --accent-silver: var(--neutral-light);
+  --accent-glow: var(--volt-lime-glow);
+
+  --status-green: var(--volt-lime);
+  --status-green-glow: var(--volt-lime-glow);
+  --status-yellow: var(--neutral-light);
+  --status-red: #ef4444;
+}
+
+/* ---------- Fundo & Estrutura Base ---------- */
+body {
+  background-color: var(--void-black) !important;
+  color: var(--neutral-white) !important;
+}
+
+.top-header {
+  background: rgba(0, 0, 0, 0.9) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+.brand-logo-icon {
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.shield-pill {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.pulse-dot,
+.live-dot-pulse {
+  background: var(--volt-lime) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+/* ---------- Navegação Principal ---------- */
+.nav-tabs {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.nav-tab-btn {
+  color: var(--neutral-light) !important;
+}
+
+.nav-tab-btn:hover {
+  color: var(--neutral-white) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.nav-tab-btn.active {
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+/* ---------- Cards & Superfícies ---------- */
+.control-glass-card,
+.cyber-3d-card,
+.hud-card,
+.result-card,
+.cyber-modal-content {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.cyber-3d-card:hover,
+.cyber-3d-card.active-checked {
+  border-color: var(--volt-lime-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--volt-lime-soft) !important;
+}
+
+.subfilter-3d-panel,
+.card-specs-grid {
+  background: rgba(0, 0, 0, 0.35) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+/* ---------- Botões Primários & Secundários ---------- */
+.cyber-btn-primary {
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  border: 1px solid var(--volt-lime) !important;
+  font-weight: 700 !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.cyber-btn-primary:hover {
+  background: var(--volt-lime-hover) !important;
+  border-color: var(--volt-lime-hover) !important;
+}
+
+.cyber-btn-secondary {
+  background: var(--charcoal-elevated) !important;
+  color: var(--neutral-white) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.cyber-btn-secondary:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+/* ---------- Barra de Preço Base & Slider ---------- */
+.price-slider-card,
+.pages-control-card {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.price-icon-badge,
+.card-icon-sphere,
+.sphere-standard,
+.sphere-cyan,
+.sphere-purple {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--volt-lime) !important;
+  box-shadow: none !important;
+}
+
+.active-checked .card-icon-sphere,
+.active-checked .sphere-standard,
+.active-checked .sphere-cyan,
+.active-checked .sphere-purple {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.price-dynamic-value,
+.price-value-display,
+#price-display-val {
+  color: var(--volt-lime) !important;
+}
+
+input[type="range"].cyber-range-slider,
+.price-range-slider {
+  accent-color: var(--volt-lime) !important;
+}
+
+input[type="range"].cyber-range-slider::-webkit-slider-thumb,
+.price-range-slider::-webkit-slider-thumb {
+  background: var(--volt-lime) !important;
+  border: 2px solid var(--void-black) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+input[type="range"].cyber-range-slider::-moz-range-thumb,
+.price-range-slider::-moz-range-thumb {
+  background: var(--volt-lime) !important;
+  border: 2px solid var(--void-black) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+/* ---------- Presets de Preço & Páginas ---------- */
+.price-preset-btn,
+.page-preset-btn,
+.btn-subfilter-step {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.price-preset-btn:hover,
+.page-preset-btn:hover,
+.btn-subfilter-step:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--neutral-white) !important;
+}
+
+.price-preset-btn.active,
+.page-preset-btn.active {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  font-weight: 700 !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+/* ---------- Badges & Tags (Ética de Cores Unificada) ---------- */
+.badge-cyber-recommended,
+.badge-cyber-rate,
+.badge-cyber-filter,
+.badge-cyber-lead,
+.card-engine-tag,
+.engine-tag-purple,
+.price-badge-tag,
+.pages-status-pill,
+.engine-badge {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+  box-shadow: none !important;
+}
+
+.badge-cyber-recommended,
+.pages-status-pill {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+  background: var(--volt-lime-soft) !important;
+}
+
+.spec-val,
+.spec-accent,
+.spec-cyan,
+.spec-purple {
+  color: var(--neutral-white) !important;
+}
+
+.spec-green {
+  color: var(--volt-lime) !important;
+}
+
+/* ---------- Switch 3D ---------- */
+.cyber-switch-track {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--neutral-mid) !important;
+}
+
+.cyber-switch-input:checked + .cyber-switch-track {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.cyber-switch-input:checked + .cyber-switch-track .cyber-switch-thumb {
+  background: var(--void-black) !important;
+}
+
+/* ---------- Inputs & Dropdowns ---------- */
+.cyber-input,
+.cyber-select,
+.cyber-dropdown-trigger {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-white) !important;
+}
+
+.cyber-input:focus,
+.cyber-dropdown-trigger.open {
+  border-color: var(--volt-lime) !important;
+  box-shadow: 0 0 0 2px var(--volt-lime-soft) !important;
+}
+
+.cyber-dropdown-menu {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.cyber-dropdown-option.selected,
+.cyber-dropdown-option:hover {
+  background: var(--volt-lime-soft) !important;
+  color: var(--volt-lime) !important;
+}
+
+/* ---------- Admin Subnav & Tabelas ---------- */
+.admin-subnav-btn.active {
+  background: var(--volt-lime-soft) !important;
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.cyber-table th {
+  background: var(--surface-dark) !important;
+  color: var(--neutral-light) !important;
+}
+
+.cyber-table tr:hover td {
+  background: rgba(202, 239, 69, 0.04) !important;
+}
