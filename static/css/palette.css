@@ -45,9 +45,14 @@
 }
 
 /* ---------- Fundo & Estrutura Base ---------- */
+html,
 body {
   background-color: var(--void-black) !important;
   color: var(--neutral-white) !important;
+}
+
+#three-bg-canvas {
+  background: radial-gradient(circle at 50% 0%, rgba(32, 35, 34, 0.45) 0%, #000000 72%) !important;
 }
 
 .top-header {

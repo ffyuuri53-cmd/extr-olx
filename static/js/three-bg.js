@@ -24,10 +24,10 @@
   const segments = isLowEnd ? 12 : 20;
   const planeGeo = new THREE.PlaneGeometry(160, 160, segments, segments);
   const planeMat = new THREE.MeshBasicMaterial({
-    color: 0x94a3b8,
+    color: 0x525252,
     wireframe: true,
     transparent: true,
-    opacity: 0.09
+    opacity: 0.14
   });
   const planeMesh = new THREE.Mesh(planeGeo, planeMat);
   planeMesh.rotation.x = -Math.PI / 2.3;
@@ -55,10 +55,10 @@
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
   const material = new THREE.PointsMaterial({
-    color: 0x38bdf8,
-    size: 1.8,
+    color: 0xcaef45,
+    size: 1.5,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.35,
     blending: THREE.AdditiveBlending
   });
 
