@@ -142,13 +142,18 @@ body {
 }
 
 /* ---------- Barra de Preço Base & Slider ---------- */
+.price-slider-panel,
 .price-slider-card,
-.pages-control-card {
+.pages-control-card,
+.pages-stepper-container,
+.neighborhood-intelligence-card {
   background: var(--charcoal) !important;
   border: 1px solid var(--border-subtle) !important;
 }
 
+.price-slider-icon-badge,
 .price-icon-badge,
+.neighborhood-card-icon,
 .card-icon-sphere,
 .sphere-standard,
 .sphere-cyan,
@@ -171,7 +176,10 @@ body {
 
 .price-dynamic-value,
 .price-value-display,
-#price-display-val {
+.price-slider-val,
+#price-slider-display,
+#price-display-val,
+#current-uf-badge {
   color: var(--volt-lime) !important;
 }
 
@@ -194,29 +202,125 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
   box-shadow: var(--volt-lime-glow) !important;
 }
 
-/* ---------- Presets de Preço & Páginas ---------- */
-.price-preset-btn,
-.page-preset-btn,
-.btn-subfilter-step {
+/* ---------- Inteligência Estratégica de Bairros ---------- */
+.cyber-btn-mini,
+.selection-mode-indicator {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+  box-shadow: none !important;
+}
+
+.cyber-btn-mini.active,
+.cyber-btn-mini:hover {
+  background: var(--volt-lime-soft) !important;
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.tier-pill-btn {
   background: var(--surface-dark) !important;
   border: 1px solid var(--border-subtle) !important;
   color: var(--neutral-light) !important;
 }
 
-.price-preset-btn:hover,
-.page-preset-btn:hover,
-.btn-subfilter-step:hover {
+.tier-pill-btn .tier-icon-wrap {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.tier-pill-btn.active {
+  background: var(--surface-dark) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--neutral-white) !important;
+  box-shadow: 0 0 0 1px var(--volt-lime-soft) !important;
+}
+
+.tier-pill-btn.active .tier-icon-wrap {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+}
+
+.neighborhood-chip {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.neighborhood-chip:hover {
   border-color: var(--volt-lime-border) !important;
   color: var(--neutral-white) !important;
 }
 
+.neighborhood-chip.selected,
+.neighborhood-chip.best-choice.selected {
+  background: var(--volt-lime-soft) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--volt-lime) !important;
+  box-shadow: none !important;
+}
+
+.neighborhood-chip.best-choice {
+  border-color: var(--volt-lime-border) !important;
+}
+
+.neighborhood-chip .chip-badge-top,
+.neighborhood-chip .chip-class-tag {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.neighborhood-chip.selected .chip-badge-top {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+}
+
+/* ---------- Presets de Preço & Páginas de Varredura ---------- */
+.price-preset-chip,
+.price-preset-btn,
+.page-preset-btn,
+.pages-preset-chip,
+.btn-subfilter-step,
+.btn-stepper-nav {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.price-preset-chip:hover,
+.price-preset-btn:hover,
+.page-preset-btn:hover,
+.pages-preset-chip:hover,
+.btn-subfilter-step:hover,
+.btn-stepper-nav:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--neutral-white) !important;
+}
+
+.price-preset-chip.active,
 .price-preset-btn.active,
-.page-preset-btn.active {
+.page-preset-btn.active,
+.pages-preset-chip.active {
   background: var(--volt-lime) !important;
   border-color: var(--volt-lime) !important;
   color: var(--void-black) !important;
   font-weight: 700 !important;
   box-shadow: var(--volt-lime-glow) !important;
+}
+
+.pages-stepper-box {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.pages-stepper-status {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
 }
 
 /* ---------- Badges & Tags (Ética de Cores Unificada) ---------- */
