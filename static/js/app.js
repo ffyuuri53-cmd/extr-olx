@@ -75,6 +75,7 @@
     setupEventListeners();
     renderAvatarPresets();
     await loadConfig();
+    await initAdminGate();
 
     // Reidratação segura do perfil do lead
     if (!state.currentLead) {
@@ -1198,12 +1199,86 @@
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // Controle da Porta de Acesso Secreta do Painel Supremo
+  function setAdminGateVisible(gateUnlocked, isAdminAuthed) {
+    const adminTrigger = document.getElementById('admin-login-trigger');
+    const adminTabBtn = document.getElementById('nav-tab-admin-btn') || document.querySelector('.nav-tab-btn[data-tab="admin"]');
+
+    if (adminTrigger) {
+      const showTrigger = Boolean(gateUnlocked || isAdminAuthed);
+      adminTrigger.classList.toggle('admin-gate-locked', !showTrigger);
+      adminTrigger.setAttribute('aria-hidden', showTrigger ? 'false' : 'true');
+    }
+
+    if (adminTabBtn) {
+      const showTab = Boolean(isAdminAuthed);
+      adminTabBtn.classList.toggle('admin-gate-locked', !showTab);
+      adminTabBtn.setAttribute('aria-hidden', showTab ? 'false' : 'true');
+    }
+
+    setAdminBellVisible(Boolean(isAdminAuthed));
+  }
+
+  async function initAdminGate() {
+    // 1. Verifica se o usuário entrou pela Porta de Acesso Secreta (URL path ou ?porta=)
+    const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    const params = new URLSearchParams(window.location.search);
+    const queryGate = (params.get('porta') || params.get('gate') || '').trim();
+    const candidateGate = queryGate || (rawPath && rawPath !== 'index.html' ? rawPath : '');
+
+    if (candidateGate) {
+      try {
+        const res = await fetch('/api/admin/gate-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gate: candidateGate })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.unlocked) {
+            sessionStorage.setItem('olx_gate_unlocked', '1');
+            // Limpa a URL da barra de endereço para manter discrição
+            try { window.history.replaceState(null, '', '/'); } catch (_) {}
+            setAdminGateVisible(true, Boolean(state.adminToken));
+            if (!state.adminToken) {
+              openAdminAuthModal();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2. Se já possui token admin salvo, valida no servidor antes de exibir o botão/aba
+    if (state.adminToken) {
+      try {
+        const checkRes = await fetch('/api/admin/session-check', {
+          headers: { 'Authorization': `Bearer ${state.adminToken}` }
+        });
+        if (checkRes.ok) {
+          sessionStorage.setItem('olx_gate_unlocked', '1');
+          setAdminGateVisible(true, true);
+          return;
+        }
+      } catch (_) {}
+      // Token inválido ou expirado: revoga e oculta completamente
+      state.adminToken = null;
+      sessionStorage.removeItem('olx_admin_token');
+      sessionStorage.removeItem('olx_gate_unlocked');
+    }
+
+    const gateUnlocked = sessionStorage.getItem('olx_gate_unlocked') === '1';
+    setAdminGateVisible(gateUnlocked, false);
+  }
+
   // Troca de Tabs Principais com Blindagem do Painel Supremo
   function switchTab(tabId) {
     if (tabId === 'admin' && !state.adminToken) {
-      CyberShield.playSound('block');
-      CyberShield.showToast("Área Restrita. Autenticação Suprema Obrigatória.", "error");
-      openAdminAuthModal();
+      const gateUnlocked = sessionStorage.getItem('olx_gate_unlocked') === '1';
+      if (gateUnlocked) {
+        CyberShield.playSound('block');
+        CyberShield.showToast("Área Restrita. Autenticação Suprema Obrigatória.", "error");
+        openAdminAuthModal();
+      }
       return;
     }
 
@@ -2173,9 +2248,10 @@
       const data = await res.json();
       state.adminToken = data.admin_token;
       sessionStorage.setItem('olx_admin_token', data.admin_token);
+      sessionStorage.setItem('olx_gate_unlocked', '1');
       if (keyInput) keyInput.value = '';
       closeAdminAuthModal();
-      setAdminBellVisible(true);
+      setAdminGateVisible(true, true);
       CyberShield.showToast("Acesso ao Painel Admin Supremo Concedido!", "success");
       switchTab('admin');
 
@@ -2317,7 +2393,8 @@
     stopAdminAutoSync();
     state.adminToken = null;
     sessionStorage.removeItem('olx_admin_token');
-    setAdminBellVisible(false);
+    sessionStorage.removeItem('olx_gate_unlocked');
+    setAdminGateVisible(false, false);
     const guard = document.getElementById('admin-auth-guard');
     const content = document.getElementById('admin-content-wrapper');
     if (guard) guard.style.display = 'block';
@@ -2851,7 +2928,7 @@
     const btn = document.querySelector('.admin-subnav-btn[data-sub="notificacoes"]');
     if (btn) btn.click();
     // If not on admin tab, switch first
-    const adminTab = document.querySelector('.tab-btn[data-tab="admin"]');
+    const adminTab = document.querySelector('.nav-tab-btn[data-tab="admin"]');
     if (adminTab && !adminTab.classList.contains('active')) adminTab.click();
   };
 

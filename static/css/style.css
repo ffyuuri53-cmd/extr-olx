@@ -315,6 +315,10 @@ body {
   to   { transform: scale(1);   opacity: 1; }
 }
 
+.admin-gate-locked {
+  display: none !important;
+}
+
 .admin-trigger-btn {
   display: flex;
   align-items: center;
@@ -3694,6 +3698,10 @@ body.theme-white .modern-empty-icon {
   to   { transform: scale(1);   opacity: 1; }
 }
 
+.admin-gate-locked {
+  display: none !important;
+}
+
 .admin-trigger-btn {
     padding: 0.45rem 0.65rem;
     font-size: 0.75rem;
@@ -3990,32 +3998,23 @@ body.theme-white .modern-empty-icon {
   transition: all 0.3s ease;
 }
 
-.sphere-cyan {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(2, 132, 199, 0.1) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
-}
-
-.active-checked .sphere-cyan {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
-  transform: rotate(5deg) scale(1.05);
-}
-
+.sphere-standard,
+.sphere-cyan,
 .sphere-purple {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.25) 0%, rgba(126, 34, 206, 0.1) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.4);
-  color: #c084fc;
-  box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(148, 163, 184, 0.06) 100%);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.08);
 }
 
+.active-checked .sphere-standard,
+.active-checked .sphere-cyan,
 .active-checked .sphere-purple {
-  background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.6);
-  transform: rotate(-5deg) scale(1.05);
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  color: #050608;
+  border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
+  transform: scale(1.05);
 }
 
 .card-badges-group {
@@ -4027,9 +4026,9 @@ body.theme-white .modern-empty-icon {
 }
 
 .badge-cyber-recommended {
-  background: rgba(14, 165, 233, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-focus);
+  color: var(--text-primary);
   padding: 0.25rem 0.65rem;
   font-size: 0.7rem;
   font-weight: 800;
@@ -4051,9 +4050,9 @@ body.theme-white .modern-empty-icon {
 }
 
 .badge-cyber-filter {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-focus);
+  color: var(--text-primary);
   padding: 0.25rem 0.65rem;
   font-size: 0.7rem;
   font-weight: 800;
@@ -4062,9 +4061,9 @@ body.theme-white .modern-empty-icon {
 }
 
 .badge-cyber-lead {
-  background: rgba(168, 85, 247, 0.15);
-  border: 1px solid rgba(168, 85, 247, 0.4);
-  color: #c084fc;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-silver);
   padding: 0.25rem 0.65rem;
   font-size: 0.7rem;
   font-weight: 800;
@@ -4167,17 +4166,17 @@ body.theme-white .modern-empty-icon {
   font-size: 0.65rem;
   font-family: var(--font-mono, monospace);
   font-weight: 800;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.08);
+  color: var(--accent-silver);
+  background: rgba(255, 255, 255, 0.07);
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  border: 1px solid var(--border-subtle);
 }
 
 .engine-tag-purple {
-  color: #c084fc;
-  background: rgba(168, 85, 247, 0.08);
-  border-color: rgba(168, 85, 247, 0.2);
+  color: var(--accent-silver);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-subtle);
 }
 
 .card-3d-desc {
@@ -4225,12 +4224,16 @@ body.theme-white .modern-empty-icon {
   font-weight: 600;
 }
 
-.spec-cyan {
-  color: #38bdf8;
+.spec-accent,
+.spec-cyan,
+.spec-purple {
+  color: var(--text-primary);
 }
 
-.spec-purple {
-  color: #c084fc;
+.bg-status-neutral {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .spec-green {

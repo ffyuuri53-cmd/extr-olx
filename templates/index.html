@@ -60,7 +60,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           Meu Perfil
         </button>
-        <button class="nav-tab-btn" data-tab="admin">
+        <button class="nav-tab-btn admin-gate-locked" id="nav-tab-admin-btn" data-tab="admin" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
           Painel Supremo
         </button>
@@ -97,7 +97,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="notif-badge" id="admin-notif-badge" style="display:none;">0</span>
         </button>
-        <button class="admin-trigger-btn" id="admin-login-trigger" title="Acesso Direto ao Painel Supremo">
+        <button class="admin-trigger-btn admin-gate-locked" id="admin-login-trigger" title="Acesso Direto ao Painel Supremo" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           SUPREMO
         </button>
@@ -406,7 +406,7 @@
                 <div class="card-glow-mesh"></div>
                 <div class="card-3d-inner">
                   <div class="card-top-bar">
-                    <div class="card-icon-sphere sphere-cyan">
+                    <div class="card-icon-sphere sphere-standard">
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                       </svg>
@@ -437,7 +437,7 @@
                     <div class="card-specs-grid">
                       <div class="spec-item">
                         <span class="spec-label">Eficiência:</span>
-                        <span class="spec-val spec-cyan">Alta Captura</span>
+                        <span class="spec-val spec-accent">Alta Captura</span>
                       </div>
                       <div class="spec-item">
                         <span class="spec-label">Consumo de Rede:</span>
@@ -457,7 +457,7 @@
                 <div class="card-glow-mesh"></div>
                 <div class="card-3d-inner">
                   <div class="card-top-bar">
-                    <div class="card-icon-sphere sphere-purple">
+                    <div class="card-icon-sphere sphere-standard">
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                       </svg>
@@ -478,7 +478,7 @@
                   <div class="card-body-section">
                     <div class="card-title-row">
                       <h4 class="card-3d-title">Somente Vendedores Novos (0 Vendas)</h4>
-                      <span class="card-engine-tag engine-tag-purple">FILTRAGEM COGNITIVA</span>
+                      <span class="card-engine-tag">FILTRAGEM COGNITIVA</span>
                     </div>
                     <p class="card-3d-desc">
                       Analisa os metadados públicos do anunciante (histórico, reputação e anúncios ativos). Descarta lojistas e revendedores profissionais <em>instantaneamente</em>, isolando quem tem urgência real para vender com maior margem.
@@ -502,7 +502,7 @@
                     <div class="card-specs-grid">
                       <div class="spec-item">
                         <span class="spec-label">Alvo:</span>
-                        <span class="spec-val spec-purple">Pessoa Física Pura</span>
+                        <span class="spec-val spec-accent">Pessoa Física Pura</span>
                       </div>
                       <div class="spec-item">
                         <span class="spec-label">Velocidade:</span>
@@ -1069,7 +1069,7 @@
         <div class="admin-subtab-pane control-glass-card" id="admin-sub-tokens">
           <div class="section-title mb-5 flex-between-wrap">
             <span>Central de Motores de Raspagem & Pool de APIs (GeckoAPI, ScraperAPI, Cloudscraper)</span>
-            <span class="engine-badge bg-status-cyan text-white">REDUNDÂNCIA AUTOMÁTICA ATIVA</span>
+            <span class="engine-badge bg-status-neutral text-white">REDUNDÂNCIA AUTOMÁTICA ATIVA</span>
           </div>
 
           <!-- CARDS INTELIGENTES DE SELEÇÃO: MOTOR PRINCIPAL E SECUNDÁRIO -->

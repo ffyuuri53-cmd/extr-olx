@@ -9,7 +9,7 @@ import requests
 from pydantic import BaseModel
 from typing import Optional
 
-from .config import BRAZILIAN_STATES, CATEGORIES, BRAZILIAN_CITIES, ADMIN_SECRET_KEY, DEFAULT_AVATAR_URI, NEIGHBORHOOD_SOCIO_DATA
+from .config import BRAZILIAN_STATES, CATEGORIES, BRAZILIAN_CITIES, ADMIN_SECRET_KEY, ADMIN_ACCESS_GATE, DEFAULT_AVATAR_URI, NEIGHBORHOOD_SOCIO_DATA
 
 from .database import (
     init_db, get_or_create_lead, update_lead_profile, get_lead_by_vulgo, list_leads,
@@ -139,6 +139,9 @@ class ValidateAdPayload(BaseModel):
 
 class AdminLoginPayload(BaseModel):
     passkey: str
+
+class AdminGatePayload(BaseModel):
+    gate: Optional[str] = ""
 
 class BlockIpPayload(BaseModel):
     ip: str
@@ -619,6 +622,35 @@ async def get_my_history(x_lead_vulgo: Optional[str] = Header(None)):
     history = list_puxadas(limit=50, vulgo=x_lead_vulgo)
     return {"history": history}
 
+# Verificação da Porta de Acesso Secreta (sem expor o caminho no frontend)
+@app.api_route("/api/admin/gate-verify", methods=["POST", "OPTIONS"])
+async def verify_admin_gate(payload: Optional[AdminGatePayload] = None, request: Request = None):
+    if request and request.method == "OPTIONS":
+        return Response(status_code=200)
+    client_ip = request.client.host if request and request.client else "127.0.0.1"
+    lock_msg = check_admin_bruteforce(client_ip)
+    if lock_msg:
+        raise HTTPException(status_code=429, detail=lock_msg)
+
+    gate_val = ""
+    if payload and payload.gate:
+        gate_val = payload.gate.strip().strip("/")
+    elif request:
+        try:
+            body = await request.json()
+            gate_val = str(body.get("gate", "")).strip().strip("/")
+        except Exception:
+            gate_val = ""
+
+    if gate_val and hmac.compare_digest(gate_val, ADMIN_ACCESS_GATE):
+        reset_admin_auth_failures(client_ip)
+        log_system_event("ADMIN_GATE_UNLOCKED", "Porta de acesso secreta validada", client_ip)
+        return {"unlocked": True}
+
+    record_admin_auth_failure(client_ip)
+    log_system_event("ADMIN_GATE_DENIED", f"Tentativa em porta inválida: {gate_val[:40]}", client_ip)
+    return JSONResponse(status_code=403, content={"unlocked": False})
+
 # Login do Admin Supremo
 @app.api_route("/api/admin/login", methods=["POST", "OPTIONS"])
 @app.api_route("/api/admin/login/", methods=["POST", "OPTIONS"])
@@ -670,6 +702,10 @@ def verify_admin_auth(authorization: Optional[str] = Header(None)):
     if not session or session.get("role") != "admin_supremo":
         raise HTTPException(status_code=401, detail="Sessão Suprema Inválida ou Expirada.")
     return session
+
+@app.get("/api/admin/session-check")
+async def admin_session_check(session: dict = Depends(verify_admin_auth)):
+    return {"valid": True, "vulgo": session.get("vulgo", "ADMIN_SUPREMO")}
 
 # Overview do Admin Supremo (Métricas, Logs, Filtros mais usados)
 @app.get("/api/admin/overview")
