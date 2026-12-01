@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Caches e arquivos temporários
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# Ambientes virtuais
+venv/
+env/
+.env
+
+# Banco de dados local SQLite (recriado automaticamente pelo init_db)
+data.sqlite
+*.sqlite3-journal
+data.sqlite-journal
+
+# Scripts temporários de desenvolvimento
+_tmp_*.py
+
+# IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

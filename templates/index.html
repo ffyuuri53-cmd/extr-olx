@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Plataforma inteligente de consulta, extração em tempo real, auditoria de anúncios e análise estratégica de mercado com sincronização avançada.">
+  <title>NEXUS EXTRACT • Consultor & Extrator Inteligente</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2.8">
+  
+  <!-- Tipografia Moderna Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Bibliotecas Externas: Three.js para 3D e Chart.js para Métricas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Estilos Personalizados Monochrome -->
+  <link rel="stylesheet" href="/static/css/style.css?v=3.2">
+  <link rel="stylesheet" href="/static/css/animations.css?v=3.2">
+</head>
+<body>
+
+  <!-- Canvas 3D de Fundo com Partículas e Grade Ondulada -->
+  <canvas id="three-bg-canvas"></canvas>
+
+  <div class="app-container">
+    
+    <!-- Top Header & Navegação -->
+    <header class="top-header">
+      <div class="brand-section">
+        <div class="brand-badge">
+          <div class="brand-logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+              <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z"></path>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+          </div>
+          <span>NEXUS EXTRACT</span>
+        </div>
+        <div class="shield-pill">
+          <span class="pulse-dot"></span>
+          <span>BLINDAGEM ATIVA • 100% REAL</span>
+        </div>
+      </div>
+
+      <!-- Abas de Navegação -->
+      <nav class="nav-tabs">
+        <button class="nav-tab-btn active" data-tab="consultador">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          Consultor & Extrator
+        </button>
+        <button class="nav-tab-btn" data-tab="validador">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          Validador de Anúncio
+        </button>
+        <button class="nav-tab-btn" data-tab="perfil">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          Meu Perfil
+        </button>
+        <button class="nav-tab-btn" data-tab="admin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          Painel Supremo
+        </button>
+      </nav>
+
+      <!-- Ações do Cabeçalho: Tema Dark/White, Perfil e Admin Trigger -->
+      <div class="header-actions">
+        <!-- Botão de Alternância de Tema Dark / White -->
+        <button class="theme-toggle-btn" id="system-theme-toggle-btn" title="Alternar Modo Escuro / Modo Claro" aria-label="Alternar Tema Dark/White">
+          <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="theme-icon-moon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <div class="lead-profile-btn" id="header-profile-btn" title="Editar Perfil ou Trocar Avatar">
+          <div class="avatar-frame">
+            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23111317'/><circle cx='50' cy='38' r='18' fill='%23ffffff'/><path d='M25 82 C25 62, 75 62, 75 82' fill='%23ffffff'/></svg>" id="header-lead-avatar" alt="Avatar">
+          </div>
+          <span class="lead-vulgo-label" id="header-lead-vulgo">Convidado</span>
+        </div>
+        <!-- Sino de Notificações do Admin -->
+        <button class="notif-bell-btn" id="admin-notif-bell-btn" title="Notificações Supremas" style="display:none;" onclick="window.toggleAdminNotifPanel && window.toggleAdminNotifPanel()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-badge" id="admin-notif-badge" style="display:none;">0</span>
+        </button>
+        <button class="admin-trigger-btn" id="admin-login-trigger" title="Acesso Direto ao Painel Supremo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          SUPREMO
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-wrapper">
+
+      <!-- ================= ABA 1: CONSULTADOR OLX ================= -->
+      <section class="tab-pane active" id="tab-consultador">
+        <div class="hero-banner">
+          <div class="hero-subtitle-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            MOTOR DE EXTRAÇÃO INTELIGENTE • VALIDAÇÃO EM TEMPO REAL
+          </div>
+          <h1 class="hero-title">CONSULTOR & EXTRATOR INTELIGENTE</h1>
+          <p class="hero-description">
+            Extração autêntica e em tempo real de anúncios e oportunidades. Análise profunda de preços médios, desvio padrão, verificação de anunciantes e detecção de riscos.
+          </p>
+        </div>
+
+        <!-- Card de Filtros e Busca com Dropdowns Customizados -->
+        <div class="control-glass-card">
+          <div class="search-primary-row">
+            <div class="input-with-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="search-keyword" class="cyber-input" placeholder="O que você está procurando? (Ex: iPhone 15, Honda Civic, Apartamento, Notebook Dell)" aria-label="Termo de busca de anúncios">
+            </div>
+            <button id="search-submit-btn" class="cyber-btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              Puxar Anúncios Reais
+            </button>
+          </div>
+          
+          <!-- BANNER DE DETECÇÃO INTELIGENTE DE CATEGORIA POR IA -->
+          <div class="ai-category-detector-bar hidden" id="ai-category-detector-bar">
+            <div class="ai-detector-left">
+              <div class="ai-sparkle-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path>
+                </svg>
+              </div>
+              <span class="ai-detector-label">IA Cognitiva Detectou:</span>
+              <span class="ai-detector-cat-name" id="ai-detector-cat-name">Para a sua Casa</span>
+              <span class="ai-detector-keyword-matched" id="ai-detector-keyword-matched">(Geladeiras)</span>
+            </div>
+            <button type="button" class="ai-detector-undo-btn" id="ai-detector-undo-btn" title="Desfazer e voltar para Todas as Categorias">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Desfazer</span>
+            </button>
+          </div>
+
+          <!-- Filtros de Estado, Cidade/Região, Bairro, Categoria, Preços e Ordenação -->
+          <div class="filters-grid">
+            <div class="filter-group">
+              <label class="filter-label" for="search-state-select">Estado (UF)</label>
+              <div id="dropdown-state-container">
+                <select id="search-state-select" class="cyber-input filter-num-input" aria-label="Selecione o Estado">
+                  <option value="BR">Brasil (Todo o País)</option>
+                  <option value="SP">São Paulo (SP)</option>
+                  <option value="RJ">Rio de Janeiro (RJ)</option>
+                  <option value="MG">Minas Gerais (MG)</option>
+                  <option value="PR">Paraná (PR)</option>
+                  <option value="RS">Rio Grande do Sul (RS)</option>
+                  <option value="SC">Santa Catarina (SC)</option>
+                  <option value="BA">Bahia (BA)</option>
+                  <option value="DF">Distrito Federal (DF)</option>
+                  <option value="GO">Goiás (GO)</option>
+                  <option value="PE">Pernambuco (PE)</option>
+                  <option value="CE">Ceará (CE)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group" id="filter-group-city">
+              <label class="filter-label" for="search-city-select">Cidade / Região</label>
+              <div id="dropdown-city-container">
+                <select id="search-city-select" class="cyber-input filter-num-input" aria-label="Selecione a Cidade ou Região">
+                  <option value="">Todas as Cidades da UF</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group" id="filter-group-neighborhood">
+              <div class="filter-label-row">
+                <label class="filter-label" for="search-neighborhood-input">Bairro / Região (IA Rendas)</label>
+              </div>
+              <div class="neighborhood-input-wrapper">
+                <input type="text" id="search-neighborhood-input" class="cyber-input filter-num-input" placeholder="Ex: Moema, Copacabana, Savassi..." aria-label="Filtrar por Bairro">
+                <button type="button" id="btn-clear-neighborhood" class="neighborhood-clear-btn hidden" title="Limpar Bairro">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="search-category-select">Categoria</label>
+              <div id="dropdown-category-container">
+                <select id="search-category-select" class="cyber-input filter-num-input" aria-label="Selecione a Categoria">
+                  <option value="todas">Todas as Categorias</option>
+                  <option value="autos-e-pecas">Autos e Peças</option>
+                  <option value="carros">Carros, Vans e Utilitários</option>
+                  <option value="motos">Motos</option>
+                  <option value="imoveis">Imóveis</option>
+                  <option value="celulares">Celulares e Telefonia</option>
+                  <option value="computadores">Computadores e Informática</option>
+                  <option value="eletronicos">Eletrônicos, Áudio e Vídeo</option>
+                  <option value="casa">Para a sua Casa</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="search-min-price">Preço Mínimo (R$)</label>
+              <input type="text" inputmode="numeric" id="search-min-price" class="cyber-input filter-num-input" placeholder="Ex: 1000">
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="search-max-price">Preço Máximo (R$)</label>
+              <input type="text" inputmode="numeric" id="search-max-price" class="cyber-input filter-num-input" placeholder="Ex: 2500">
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="search-sort-select">Ordenação</label>
+              <div id="dropdown-sort-container">
+                <select id="search-sort-select" class="cyber-input filter-num-input" aria-label="Ordenação dos anúncios">
+                  <option value="recent">Mais Recentes (Novos Primeiro)</option>
+                  <option value="relevance">Mais Relevantes</option>
+                  <option value="cheapest">Menor Preço</option>
+                  <option value="expensive">Maior Preço</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Ação Rápida</label>
+              <button type="button" id="btn-reset-all-filters" class="btn-reset-filters" title="Restaurar todos os filtros para o padrão">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>Limpar Filtros</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Faixas Rápidas de Preço -->
+          <div class="filter-quick-bar">
+            <div class="price-presets-group" id="price-presets-group">
+              <span class="price-preset-label">Faixa de Preço:</span>
+              <button type="button" class="price-preset-chip active" data-min="" data-max="">Qualquer Valor</button>
+              <button type="button" class="price-preset-chip" data-min="" data-max="500">Até R$ 500</button>
+              <button type="button" class="price-preset-chip" data-min="500" data-max="2000">R$ 500 – R$ 2.000</button>
+              <button type="button" class="price-preset-chip" data-min="2000" data-max="5000">R$ 2.000 – R$ 5.000</button>
+              <button type="button" class="price-preset-chip" data-min="5000" data-max="">Acima de R$ 5.000</button>
+            </div>
+          </div>
+
+          <!-- PAINEL ESTRATÉGICO INTELIGENTE DE BAIRROS (ALINHAMENTO HARMONIZADO 100% ORGANIZADO) -->
+          <div class="neighborhood-intelligence-card" id="neighborhood-intelligence-panel">
+            <div class="neighborhood-card-header">
+              <div class="neighborhood-card-title-wrap">
+                <div class="neighborhood-card-icon">
+                  <svg class="vector-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                </div>
+                <div>
+                  <div class="neighborhood-card-title">Inteligência Estratégica de Bairros</div>
+                  <div class="neighborhood-card-subtitle">Sugestões socioeconômicas otimizadas para <strong id="current-uf-badge">SP</strong></div>
+                </div>
+              </div>
+
+              <div class="neighborhood-header-actions">
+                <button type="button" id="btn-neighborhood-auto" class="cyber-btn-mini active" title="Selecionar automaticamente a melhor opção de bairro da categoria">
+                  <svg class="vector-icon vector-sparkle" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span class="btn-text">Melhor Escolha Auto</span>
+                </button>
+                <div class="selection-mode-indicator" id="selection-mode-label">
+                  <svg class="vector-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                  <span>Modo Automático Ativo</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seletor de Perfil Socioeconômico (Nobres vs Populares) com Ícones Vetoriais SVG -->
+            <div class="neighborhood-tier-selector">
+              <button type="button" class="tier-pill-btn active" data-tier="nobre">
+                <span class="tier-icon-wrap">
+                  <svg class="vector-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </span>
+                <div class="tier-info">
+                  <span class="tier-name">Bairros Nobres</span>
+                  <span class="tier-tag">Alta Renda (Classe A/B • Maior Ticket Médio)</span>
+                </div>
+              </button>
+              <button type="button" class="tier-pill-btn" data-tier="popular">
+                <span class="tier-icon-wrap">
+                  <svg class="vector-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </span>
+                <div class="tier-info">
+                  <span class="tier-name">Mais Populares</span>
+                  <span class="tier-tag">Giro Rápido (Classe C/D • Volume Recorde de Vendas)</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Sugestões Dinâmicas de Bairros Baseadas no Estado/Perfil -->
+            <div class="neighborhood-suggestions-container" id="neighborhood-suggestions-box">
+              <div class="neighborhood-chips-list" id="neighborhood-chips-list">
+                <!-- Injetado dinamicamente via JS com vetores SVG -->
+              </div>
+            </div>
+          </div>
+
+          <!-- BARRA INTERATIVA PARA ESCOLHER PREÇO BASE DOS PRODUTOS -->
+          <div class="price-slider-panel mt-4" id="price-slider-panel">
+            <div class="price-slider-header">
+              <div class="price-slider-title-group">
+                <div class="price-slider-icon-badge">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                </div>
+                <div>
+                  <span class="price-slider-title">Barra de Preço Base</span>
+                  <span class="price-slider-badge" id="price-slider-tier-badge">FAIXA LIVRE</span>
+                </div>
+              </div>
+              <div class="price-slider-readout">
+                <span class="price-slider-label">Preço Base Teto:</span>
+                <span class="price-slider-val" id="price-slider-display">Qualquer Valor</span>
+              </div>
+            </div>
+
+            <div class="price-slider-track-wrap">
+              <input type="range" id="price-base-slider" class="cyber-range-slider" min="0" max="50000" step="50" value="0" aria-label="Barra para escolher o preço base dos produtos">
+              <div class="price-slider-ticks">
+                <span class="tick-label" data-val="0">R$ 0</span>
+                <span class="tick-label" data-val="500">R$ 500</span>
+                <span class="tick-label" data-val="1500">R$ 1.500</span>
+                <span class="tick-label" data-val="3000">R$ 3.000</span>
+                <span class="tick-label" data-val="5000">R$ 5.000</span>
+                <span class="tick-label" data-val="10000">R$ 10.000</span>
+                <span class="tick-label" data-val="25000">R$ 25k</span>
+                <span class="tick-label" data-val="50000">R$ 50k+</span>
+              </div>
+            </div>
+
+            <!-- Chips de Preço Rápido -->
+            <div class="price-preset-chips" id="price-preset-chips">
+              <button type="button" class="price-preset-chip active" data-price="0">Qualquer Preço</button>
+              <button type="button" class="price-preset-chip" data-price="500">Até R$ 500</button>
+              <button type="button" class="price-preset-chip" data-price="1000">Até R$ 1.000</button>
+              <button type="button" class="price-preset-chip" data-price="2500">Até R$ 2.500</button>
+              <button type="button" class="price-preset-chip" data-price="5000">Até R$ 5.000</button>
+              <button type="button" class="price-preset-chip" data-price="10000">Até R$ 10.000</button>
+              <button type="button" class="price-preset-chip" data-price="25000">Até R$ 25.000</button>
+              <button type="button" class="price-preset-chip" data-price="50000">Até R$ 50.000</button>
+            </div>
+          </div>
+
+          <!-- Bloco Avançado de Extração & Filtros de Leads Reais -->
+          <div class="advanced-extraction-wrapper mt-6">
+            <div class="pages-stepper-container mb-5">
+              <div class="pages-stepper-header">
+                <label class="filter-label" for="search-pages-input">
+                  <span class="pages-label-title">Páginas de Varredura</span>
+                  <span class="pages-label-range">(1 a 30 Páginas Estritas)</span>
+                </label>
+                <span class="pages-stepper-status" id="pages-stepper-status-badge">Varredura Rápida (1 Pág ~50 anúncios)</span>
+              </div>
+              <div class="pages-stepper-controls-row">
+                <div class="pages-stepper-box">
+                  <button type="button" class="btn-stepper-nav" id="btn-pages-dec" title="Diminuir páginas" aria-label="Diminuir páginas">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  </button>
+                  <input type="number" id="search-pages-input" class="cyber-input pages-custom-input" min="1" max="30" value="1" placeholder="1" aria-label="Número de páginas">
+                  <button type="button" class="btn-stepper-nav" id="btn-pages-inc" title="Aumentar páginas" aria-label="Aumentar páginas">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  </button>
+                </div>
+                <div class="pages-presets-list">
+                  <button type="button" class="pages-preset-chip active" data-page="1">1 Pág</button>
+                  <button type="button" class="pages-preset-chip" data-page="3">3 Págs</button>
+                  <button type="button" class="pages-preset-chip" data-page="5">5 Págs</button>
+                  <button type="button" class="pages-preset-chip" data-page="10">10 Págs</button>
+                  <button type="button" class="pages-preset-chip" data-page="20">20 Págs</button>
+                  <button type="button" class="pages-preset-chip" data-page="30">30 Págs</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="advanced-cards-stack">
+              <!-- Card 1: Buscar Descrições Completas (Deep Enrichment) -->
+              <div class="cyber-3d-card" id="card-fetch-descriptions" data-tilt>
+                <div class="card-glow-mesh"></div>
+                <div class="card-3d-inner">
+                  <div class="card-top-bar">
+                    <div class="card-icon-sphere sphere-cyan">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                      </svg>
+                    </div>
+                    <div class="card-badges-group">
+                      <span class="badge-cyber-recommended"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="badge-rec-icon"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>RECOMENDADO</span>
+                      <span class="badge-cyber-rate" id="badge-mining-rate">+85% TAXA DE WHATSAPP</span>
+                    </div>
+                    <!-- Switch 3D Futurista -->
+                    <label class="cyber-switch-3d" for="check-fetch-descriptions" title="Ativar Varredura Profunda de Descrições">
+                      <input type="checkbox" id="check-fetch-descriptions" class="cyber-switch-input" title="Ativar Varredura Profunda de Descrições" aria-label="Ativar Varredura Profunda de Descrições">
+                      <span class="cyber-switch-track">
+                        <span class="cyber-switch-thumb"></span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="card-body-section">
+                    <div class="card-title-row">
+                      <h4 class="card-3d-title">Varredura Estrita de Contato Direto</h4>
+                      <span class="card-engine-tag">MODO CONTATO OBRIGATÓRIO</span>
+                    </div>
+                    <p class="card-3d-desc">
+                      Raspagem avançada que inspeciona a fundo os anúncios e descrições: <strong>somente exibe anúncios com WhatsApp, Telefone ou E-mail reais de contato com o vendedor</strong>. Anúncios sem contato são filtrados e o motivo real é informado no diagnóstico final.
+                    </p>
+
+                    <!-- Detalhes & Validação Inteligente em Tempo Real -->
+                    <div class="card-specs-grid">
+                      <div class="spec-item">
+                        <span class="spec-label">Eficiência:</span>
+                        <span class="spec-val spec-cyan">Alta Captura</span>
+                      </div>
+                      <div class="spec-item">
+                        <span class="spec-label">Consumo de Rede:</span>
+                        <span class="spec-val" id="spec-mining-cost">1 Crédito / Anúncio</span>
+                      </div>
+                      <div class="spec-item">
+                        <span class="spec-label">Status da Blindagem:</span>
+                        <span class="spec-val spec-green" id="status-mining-validator">● Validador Ativo</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: Somente Vendedores Novos (0 Vendas) -->
+              <div class="cyber-3d-card" id="card-only-new-sellers" data-tilt>
+                <div class="card-glow-mesh"></div>
+                <div class="card-3d-inner">
+                  <div class="card-top-bar">
+                    <div class="card-icon-sphere sphere-purple">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                      </svg>
+                    </div>
+                    <div class="card-badges-group">
+                      <span class="badge-cyber-filter">FILTRO DE OURO</span>
+                      <span class="badge-cyber-lead">PESSOA FÍSICA / 0 VENDAS</span>
+                    </div>
+                    <!-- Switch 3D Futurista -->
+                    <label class="cyber-switch-3d" for="check-only-new-sellers" title="Ativar Filtro de Vendedores Sem Vendas">
+                      <input type="checkbox" id="check-only-new-sellers" class="cyber-switch-input" title="Ativar Filtro de Vendedores Sem Vendas" aria-label="Ativar Filtro de Vendedores Sem Vendas">
+                      <span class="cyber-switch-track">
+                        <span class="cyber-switch-thumb"></span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="card-body-section">
+                    <div class="card-title-row">
+                      <h4 class="card-3d-title">Somente Vendedores Novos (0 Vendas)</h4>
+                      <span class="card-engine-tag engine-tag-purple">FILTRAGEM COGNITIVA</span>
+                    </div>
+                    <p class="card-3d-desc">
+                      Analisa os metadados públicos do anunciante (histórico, reputação e anúncios ativos). Descarta lojistas e revendedores profissionais <em>instantaneamente</em>, isolando quem tem urgência real para vender com maior margem.
+                    </p>
+
+                    <!-- Subfiltro Integrado Inteligente com Validação -->
+                    <div class="subfilter-3d-panel" id="subfilter-panel-sellers">
+                      <div class="subfilter-info">
+                        <span class="subfilter-title-text">Teto de Anúncios Anteriores:</span>
+                        <span class="subfilter-hint">Ignora perfis com mais anúncios que o limite nos últimos 180 dias</span>
+                      </div>
+                      <div class="subfilter-input-wrap">
+                        <button type="button" class="btn-subfilter-step" id="btn-step-dec" title="Diminuir">-</button>
+                        <input type="number" id="input-max-ads-180d" class="cyber-input subfilter-num-input" value="3" min="1" max="50" aria-label="Máximo de anúncios">
+                        <button type="button" class="btn-subfilter-step" id="btn-step-inc" title="Aumentar">+</button>
+                        <span class="subfilter-unit">anúncios</span>
+                      </div>
+                    </div>
+
+                    <!-- Especificações Técnicas -->
+                    <div class="card-specs-grid">
+                      <div class="spec-item">
+                        <span class="spec-label">Alvo:</span>
+                        <span class="spec-val spec-purple">Pessoa Física Pura</span>
+                      </div>
+                      <div class="spec-item">
+                        <span class="spec-label">Velocidade:</span>
+                        <span class="spec-val spec-green">Até 3x Mais Rápida</span>
+                      </div>
+                      <div class="spec-item">
+                        <span class="spec-label">Inteligência:</span>
+                        <span class="spec-val spec-green" id="status-seller-validator">● Filtro Validado</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD de Métricas 3D de Preço -->
+        <div class="metrics-hud">
+          <div class="hud-card">
+            <div class="hud-header">
+              <span class="hud-title">Média de Preço</span>
+              <div class="hud-icon-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </div>
+            </div>
+            <div class="hud-value" id="hud-avg-price">R$ 0,00</div>
+            <div class="hud-footer-note">Calculada sobre os anúncios ativos</div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-header">
+              <span class="hud-title">Menor Preço</span>
+              <div class="hud-icon-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
+              </div>
+            </div>
+            <div class="hud-value" id="hud-min-price">R$ 0,00</div>
+            <div class="hud-footer-note">Piso do lote consultado</div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-header">
+              <span class="hud-title">Maior Preço</span>
+              <div class="hud-icon-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+              </div>
+            </div>
+            <div class="hud-value" id="hud-max-price">R$ 0,00</div>
+            <div class="hud-footer-note">Teto do produto pesquisado</div>
+          </div>
+
+          <div class="hud-card">
+            <div class="hud-header">
+              <span class="hud-title">Anúncios Reais</span>
+              <div class="hud-icon-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              </div>
+            </div>
+            <div class="hud-value" id="hud-total-ads">0</div>
+            <div class="hud-footer-note">Extraídos sem dados falsificados</div>
+          </div>
+        </div>
+
+        <!-- Gráfico de Distribuição de Preço -->
+        <div class="chart-container-card">
+          <div class="section-header-row">
+            <div class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <span>Distribuição Estatística de Preços de Mercado</span>
+            </div>
+            <span class="engine-badge">MONOCHROME DATA ENGINE</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="price-dist-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Grid de Anúncios Reais da OLX -->
+        <div class="section-header-row mt-8">
+          <div class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+            <span>Feed de Anúncios Reais Extraídos</span>
+          </div>
+          <span class="engine-badge">PROTEÇÃO ANTI-CÓPIA ATIVA</span>
+        </div>
+
+        <!-- Banner de Diagnóstico Inteligente da Busca -->
+        <div class="search-diagnostic-banner hidden mb-4" id="search-diagnostic-banner">
+          <div class="diag-banner-inner">
+            <div class="diag-banner-icon" id="diag-banner-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            </div>
+            <div class="diag-banner-content">
+              <div class="diag-banner-title" id="diag-banner-title">Diagnóstico de Inteligência de Varredura</div>
+              <div class="diag-banner-text" id="diag-banner-text">Verificação da OLX concluída com sucesso.</div>
+            </div>
+            <div class="diag-banner-badges" id="diag-banner-badges">
+              <!-- Injetado dinamicamente via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Controle & Filtros Rápidos em Tempo Real -->
+        <div class="ads-quick-control-bar hidden" id="ads-quick-control-bar">
+          <div class="quick-control-top">
+            <div class="quick-search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="quick-filter-input" class="quick-filter-input" placeholder="Filtrar por modelo, memória, detalhe ou palavra-chave nestes anúncios...">
+              <button type="button" id="quick-filter-clear-btn" class="quick-clear-btn hidden" title="Limpar filtro">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+
+            <div class="quick-sort-wrap">
+              <label for="quick-sort-select" class="quick-sort-label">Ordenar:</label>
+              <select id="quick-sort-select" class="quick-sort-select">
+                <option value="default">Relevância Padrão</option>
+                <option value="cheapest">Menor Preço</option>
+                <option value="expensive">Maior Preço</option>
+                <option value="discount">Maior % Abaixo da Média</option>
+                <option value="recent">Mais Recentes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="quick-control-bottom">
+            <div class="quick-chips-wrap">
+              <button type="button" class="quick-chip-btn active" data-filter="all">Todos (<span id="count-chip-all">0</span>)</button>
+              <button type="button" class="quick-chip-btn" data-filter="wpp">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                Com WhatsApp (<span id="count-chip-wpp">0</span>)
+              </button>
+              <button type="button" class="quick-chip-btn" data-filter="opportunity">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                Abaixo da Média (<span id="count-chip-opp">0</span>)
+              </button>
+              <button type="button" class="quick-chip-btn" data-filter="olxpay">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                OLX Pay (<span id="count-chip-pay">0</span>)
+              </button>
+              <button type="button" class="quick-chip-btn" data-filter="top-seller">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                Avaliação ≥ 4.8 (<span id="count-chip-seller">0</span>)
+              </button>
+            </div>
+
+            <div class="quick-count-indicator" id="quick-count-indicator">
+              Exibindo 0 anúncios
+            </div>
+          </div>
+        </div>
+
+        <div class="ads-grid" id="ads-container">
+          <!-- Os anúncios serão injetados dinamicamente via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= ABA 2: VALIDADOR DE ANÚNCIO INDIVIDUAL ================= -->
+      <section class="tab-pane" id="tab-validador">
+        <div class="hero-banner">
+          <div class="hero-subtitle-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            AUDITORIA PROFUNDA DE ANÚNCIOS • SCORE DE SEGURANÇA 0-100%
+          </div>
+          <h1 class="hero-title">VALIDADOR & AUDITOR DE ANÚNCIOS</h1>
+          <p class="hero-description">
+            Insira o link direto ou código do anúncio para validar integridade, histórico do anunciante, disponibilidade real, fotos autênticas e potenciais sinais de risco.
+          </p>
+        </div>
+
+        <div class="validator-input-card">
+          <div class="search-primary-row mb-0">
+            <div class="input-with-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              <input type="text" id="validator-url-input" class="cyber-input" placeholder="Cole aqui a URL completa do anúncio OLX (Ex: https://sp.olx.com.br/... ou https://www.olx.com.br/...)" aria-label="URL do anúncio OLX para validação">
+            </div>
+            <button id="validator-submit-btn" class="cyber-btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              Auditar Anúncio
+            </button>
+          </div>
+        </div>
+
+        <!-- Relatório de Validação -->
+        <div class="validator-result-card" id="validator-result-card">
+          <div class="score-hud-banner">
+            <div>
+              <div class="score-header-label">Score de Segurança & Confiabilidade</div>
+              <div class="score-number-box">
+                <span class="score-number" id="report-score-num">0</span>
+                <span class="score-max-num">/100</span>
+              </div>
+            </div>
+            <div>
+              <span class="verdict-tag" id="report-verdict-tag">ANALISANDO</span>
+            </div>
+          </div>
+
+          <div class="report-title-wrap">
+            <h2 id="report-title" class="report-title-heading">-</h2>
+            <div class="report-price-row">
+              <span id="report-price" class="report-price-val">R$ 0,00</span>
+              <span id="report-location" class="report-location-val">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                Localização
+              </span>
+            </div>
+          </div>
+
+          <!-- Informações Detalhadas do Vendedor OLX -->
+          <div class="report-seller-card" id="report-seller-section">
+            <div class="report-seller-header">
+              <div class="seller-avatar-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </div>
+              <div class="seller-header-text">
+                <div class="seller-name-row">
+                  <span class="seller-display-name" id="seller-card-name">Anunciante OLX</span>
+                  <span class="seller-pro-tag d-none" id="seller-pro-tag">CONTA PROFISSIONAL</span>
+                </div>
+                <div class="seller-submeta" id="seller-card-submeta">Localização e perfil do anunciante</div>
+              </div>
+            </div>
+            <div class="seller-metrics-grid" id="seller-metrics-grid">
+              <div class="seller-metric-pill">
+                <span class="metric-label">Vendas Concluídas</span>
+                <span class="metric-val" id="seller-completed-sales">0</span>
+              </div>
+              <div class="seller-metric-pill">
+                <span class="metric-label">Vendas Canceladas</span>
+                <span class="metric-val" id="seller-cancelled-sales">0</span>
+              </div>
+              <div class="seller-metric-pill">
+                <span class="metric-label">Tempo de Despacho</span>
+                <span class="metric-val text-white" id="seller-dispatch-time">Rápido (Garantia)</span>
+              </div>
+              <div class="seller-metric-pill">
+                <span class="metric-label">Verificações da Conta</span>
+                <span class="metric-val text-green" id="seller-verifications">E-mail, Telefone</span>
+              </div>
+            </div>
+
+            <!-- Bloco de Contato Direto & WhatsApp Validado do Vendedor -->
+            <div class="seller-contact-bar mt-4 d-none" id="seller-contact-bar">
+              <div class="seller-contact-info">
+                <span class="contact-status-indicator pulse-green"></span>
+                <span class="contact-label">Contato Real Validado:</span>
+                <strong class="contact-number" id="seller-contact-number">(11) 90000-0000</strong>
+              </div>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="seller-wpp-btn" id="seller-direct-wpp-link">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
+                Abrir Negociação no WhatsApp
+              </a>
+            </div>
+          </div>
+
+
+          <!-- Grade de Alertas e Sinais Positivos -->
+          <div class="validation-grid-two-col">
+            <div class="flag-box">
+              <div class="flag-box-header text-status-red">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Alertas & Potenciais Riscos</span>
+              </div>
+              <div id="report-red-flags"></div>
+            </div>
+
+            <div class="flag-box">
+              <div class="flag-box-header text-status-green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>Indicadores Positivos de Segurança</span>
+              </div>
+              <div id="report-pos-flags"></div>
+            </div>
+          </div>
+
+          <!-- Painel Neural de Inteligência de Leads & Google Gemini IA -->
+          <div id="report-ai-intelligence-section" class="ai-intelligence-container d-none"></div>
+
+          <!-- Descrição Original do Anúncio -->
+          <div class="report-desc-card">
+            <div class="report-desc-title">Descrição Original do Anunciante</div>
+            <p id="report-desc" class="report-desc-content">-</p>
+          </div>
+
+          <!-- Galeria de Fotos Reais Extraídas -->
+          <div>
+            <div class="report-gallery-title">Galeria de Imagens Reais do Produto</div>
+            <div class="validator-gallery-grid" id="report-gallery"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ABA 3: PERFIL DO LEAD ================= -->
+      <section class="tab-pane" id="tab-perfil">
+        <div class="hero-banner">
+          <div class="hero-subtitle-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            IDENTIDADE & CRIPTOGRAFIA DO LEAD
+          </div>
+          <h1 class="hero-title">PERFIL DO OPERADOR LEAD</h1>
+          <p class="hero-description">
+            Gerencie seu vulgo e avatar personalizado sincronizado com a blindagem do sistema.
+          </p>
+        </div>
+
+        <div class="control-glass-card profile-card-wrap profile-card-enhanced">
+          <div class="avatar-frame-large profile-avatar-glow">
+            <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22%23111317%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2238%22%20r%3D%2218%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20d%3D%22M25%2082%20C25%2062%2C%2075%2062%2C%2075%2082%22%20fill%3D%22%23ffffff%22%2F%3E%3C%2Fsvg%3E" id="my-profile-avatar" alt="Meu Avatar">
+            <span class="profile-online-dot" title="Sessão Sincronizada"></span>
+          </div>
+          <div class="profile-info-col">
+            <div class="profile-name-row">
+              <h2 id="my-profile-vulgo" class="profile-name-heading">Vulgo</h2>
+              <span id="my-profile-role-badge" class="profile-role-pill">OPERADOR LEAD</span>
+              <span class="presence-pill presence-online">ON-LINE</span>
+            </div>
+            <p class="profile-desc-text">Perfil ativo no terminal inteligente de consultas e extração com sincronização em tempo real.</p>
+            <div class="profile-actions-row">
+              <button class="cyber-btn-primary" onclick="window.document.getElementById('header-profile-btn').click()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                Editar Vulgo ou Trocar Avatar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histórico Individual -->
+        <div class="chart-container-card">
+          <div class="section-header-row">
+            <div class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>Minhas Últimas Puxadas & Consultas</span>
+            </div>
+            <span class="engine-badge">REGISTRO INDIVIDUAL</span>
+          </div>
+          <div id="my-history-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= ABA 4: PAINEL SUPREMO ADMIN ================= -->
+      <section class="tab-pane" id="tab-admin">
+        <div class="hero-banner flex-between">
+          <div>
+            <div class="hero-subtitle-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              COMANDO SUPREMO & MONITORAMENTO TOTAL
+            </div>
+            <h1 class="hero-title">PAINEL SUPREMO DO ADMINISTRADOR</h1>
+            <p class="hero-description">
+              Controle de acessos dos leads em tempo real, auditoria completa de puxadas, histórico de filtros e controle da blindagem cibernética.
+            </p>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;justify-content:center;margin-top:0.5rem;">
+            <span class="shield-pill" id="admin-sync-pill" title="Sincronização automática a cada 10 segundos">
+              <span class="pulse-dot"></span>
+              <span id="admin-sync-time">AO VIVO • Sincronizado</span>
+            </span>
+            <button id="admin-refresh-now-btn" class="cyber-btn-secondary" style="padding:0.5rem 0.95rem;font-size:0.82rem;" onclick="window.refreshAdminNow && window.refreshAdminNow()" title="Sincronizar todos os registros agora">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              Atualizar Agora
+            </button>
+            <button id="admin-logout-btn" class="cyber-btn-secondary" style="padding:0.5rem 0.95rem;font-size:0.82rem;" title="Encerrar Sessão Suprema">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+              Desconectar Supremo
+            </button>
+          </div>
+        </div>
+
+        <!-- Mensagem de Bloqueio se não autenticado -->
+        <div id="admin-auth-guard" class="control-glass-card text-center p-8 hidden">
+          <div class="admin-auth-icon-badge mx-auto mb-4">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </div>
+          <h2 class="text-xl font-bold mb-2">Área Restrita - Autenticação Suprema Exigida</h2>
+          <p class="text-muted mb-5">Você precisa inserir a Chave de Segurança Suprema para acessar este painel.</p>
+          <button id="admin-guard-login-btn" class="cyber-btn-primary">
+            Inserir Chave Suprema
+          </button>
+        </div>
+
+        <!-- Conteúdo do Painel Supremo -->
+        <div id="admin-content-wrapper">
+
+        <!-- Métricas Rápidas do Admin -->
+        <div class="metrics-hud">
+          <div class="hud-card">
+            <div class="hud-header"><span class="hud-title">Total de Leads</span></div>
+            <div class="hud-value" id="admin-metric-leads">0</div>
+          </div>
+          <div class="hud-card border-green-glow">
+            <div class="hud-header">
+              <span class="hud-title">Leads Online Agora</span>
+              <span class="live-dot-pulse"></span>
+            </div>
+            <div class="hud-value text-status-green" id="admin-metric-online">0</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-header"><span class="hud-title">Leads Bloqueados</span></div>
+            <div class="hud-value text-status-red" id="admin-metric-blocked">0</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-header"><span class="hud-title">Total de Puxadas</span></div>
+            <div class="hud-value" id="admin-metric-puxadas">0</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-header"><span class="hud-title">IPs em Banlist</span></div>
+            <div class="hud-value" id="admin-metric-ips">0</div>
+          </div>
+        </div>
+
+        <!-- Subnavegação do Admin -->
+        <div class="admin-subnav">
+          <button class="admin-subnav-btn active" data-sub="leads">Leads Sincronizados</button>
+          <button class="admin-subnav-btn" data-sub="atividades">Atividades em Tempo Real</button>
+          <button class="admin-subnav-btn" data-sub="puxadas">Histórico de Puxadas</button>
+          <button class="admin-subnav-btn" data-sub="filtros">Estatísticas de Filtros</button>
+          <button class="admin-subnav-btn" data-sub="blindagem">Central de Blindagem & Firewall</button>
+          <button class="admin-subnav-btn" data-sub="tokens">Pool de Tokens API</button>
+          <button class="admin-subnav-btn" data-sub="notificacoes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:4px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Notificações
+            <span class="notif-subnav-badge" id="notif-subnav-count" style="display:none;background:#ef4444;color:#fff;border-radius:9px;padding:1px 6px;font-size:0.7rem;margin-left:4px;">0</span>
+          </button>
+          <button class="admin-subnav-btn text-status-red flex items-center gap-2" data-sub="reset" id="admin-subnav-reset-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>Reiniciar Sistema</span>
+          </button>
+        </div>
+
+        <!-- Subtab 1: Leads Sincronizados -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-leads">
+          <div class="section-title mb-5">
+            <span>Contas de Leads Criadas (Sincronização em Tempo Real)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th>Lead / Avatar</th>
+                  <th>Data de Entrada</th>
+                  <th>Último Login</th>
+                  <th>IP Conectado</th>
+                  <th>Consultas</th>
+                  <th>Status</th>
+                  <th>Ações Supremas</th>
+                </tr>
+              </thead>
+              <tbody id="admin-leads-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 2: Atividades e Logs do Sistema em Tempo Real -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-atividades">
+          <div class="section-title mb-5 flex-between-wrap">
+            <span>Atividades do Sistema & Ações de Leads em Tempo Real</span>
+            <span class="hud-live-tag"><span class="live-dot-pulse"></span> AO VIVO</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Evento / Tipo</th>
+                  <th>Detalhe da Ação</th>
+                  <th>IP Conectado</th>
+                </tr>
+              </thead>
+              <tbody id="admin-activities-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 3: Histórico de Puxadas -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-puxadas">
+          <div class="section-title mb-5 flex-between-wrap">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <span>Histórico de Consultas e Filtros Executados</span>
+              <span class="engine-badge" id="admin-history-count">0 registros</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+              <input type="text" id="admin-history-search" class="cyber-input filter-num-input" style="max-width:240px;padding:0.55rem 0.9rem;font-size:0.82rem;" placeholder="Filtrar por lead, termo ou UF..." aria-label="Filtrar histórico">
+              <button class="cyber-btn-secondary btn-danger-subtle" onclick="window.openSystemResetModal()" title="Limpar dados de teste e restaurar sistema">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                <span>Reiniciar & Limpar Testes</span>
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th>Lead (Vulgo)</th>
+                  <th>Tipo</th>
+                  <th>Termo / Anúncio</th>
+                  <th>Filtros (UF / Cat)</th>
+                  <th>Preço Médio / Valor</th>
+                  <th>Data & Hora</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="admin-history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 3: Estatísticas de Filtros -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-filtros">
+          <div class="section-title mb-5 flex-between-wrap">
+            <span>Estatísticas Avançadas de Filtros & Demanda Real</span>
+            <span class="engine-badge" id="admin-stats-global-summary">0 buscas • Média R$ 0,00</span>
+          </div>
+          <div class="validation-grid-two-col" style="margin-bottom:1.5rem;">
+            <div class="flag-box">
+              <div class="flag-box-header"><span>Top Estados (UFs) Mais Buscados</span></div>
+              <div id="admin-top-ufs"></div>
+            </div>
+            <div class="flag-box">
+              <div class="flag-box-header"><span>Top Categorias Mais Acessadas</span></div>
+              <div id="admin-top-cats"></div>
+            </div>
+          </div>
+          <div class="validation-grid-two-col">
+            <div class="flag-box">
+              <div class="flag-box-header"><span>Termos Mais Pesquisados (Tempo Real)</span></div>
+              <div id="admin-top-terms"></div>
+            </div>
+            <div class="flag-box">
+              <div class="flag-box-header"><span>Gráfico de Distribuição por UF</span></div>
+              <div class="chart-canvas-wrap" style="height:210px;padding:0.5rem;">
+                <canvas id="admin-filter-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab 4: Central de Blindagem -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-blindagem">
+          <div class="section-title mb-5">
+            <span>Firewall de Blindagem Anti-DDoS e Quebra de Portas</span>
+          </div>
+          <div class="firewall-action-row">
+            <input type="text" id="admin-manual-ip-input" class="cyber-input max-w-300 filter-num-input" placeholder="Digitar IP para banir..." aria-label="Digitar IP para banir">
+            <button id="admin-block-ip-btn" class="cyber-btn-primary bg-status-red">
+              Banir IP Manualmente
+            </button>
+          </div>
+
+          <table class="cyber-table">
+            <thead>
+              <tr>
+                <th>IP Bloqueado</th>
+                <th>Motivo do Bloqueio</th>
+                <th>Data do Bloqueio</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="admin-ips-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Subtab 5: Pool de Tokens API & Gestão de Motores Primário / Secundário -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-tokens">
+          <div class="section-title mb-5 flex-between-wrap">
+            <span>Central de Motores de Raspagem & Pool de APIs (GeckoAPI, ScraperAPI, Cloudscraper)</span>
+            <span class="engine-badge bg-status-cyan text-white">REDUNDÂNCIA AUTOMÁTICA ATIVA</span>
+          </div>
+
+          <!-- CARDS INTELIGENTES DE SELEÇÃO: MOTOR PRINCIPAL E SECUNDÁRIO -->
+          <div class="engine-selection-cards-grid mb-4">
+            <!-- Card Motor Principal -->
+            <div class="api-engine-card active-primary" id="card-engine-primary">
+              <div class="engine-card-badge-row">
+                <span class="engine-role-badge primary-badge">MOTOR PRINCIPAL (1ª TENTATIVA)</span>
+                <span class="live-dot-pulse bg-status-green"></span>
+              </div>
+              <h4 class="engine-card-title">Motor Primário de Raspagem</h4>
+              <p class="engine-card-desc">Primeiro motor acionado em cada puxada do lead. Se atingir erro, timeout ou quota zerada, o sistema salta instantaneamente para o secundário.</p>
+              <div class="engine-selector-box mt-3">
+                <select id="select-primary-engine" class="cyber-input font-bold" aria-label="Motor Primário de Raspagem">
+                  <option value="cloudscraper">Cloudscraper Nativo (Sem limites de quota / Bypass Cloudflare)</option>
+                  <option value="geckoapi">GeckoAPI (Extração Direta - Alta Fidelidade)</option>
+                  <option value="scraperapi">ScraperAPI (Rotação de Proxies Residenciais)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Card Motor Secundário / Fallback -->
+            <div class="api-engine-card active-secondary" id="card-engine-secondary">
+              <div class="engine-card-badge-row">
+                <span class="engine-role-badge secondary-badge">MOTOR SECUNDÁRIO (REDUNDÂNCIA / FALLOVER)</span>
+                <span class="live-dot-pulse bg-status-yellow"></span>
+              </div>
+              <h4 class="engine-card-title">Motor de Contingência</h4>
+              <p class="engine-card-desc">Acionado automaticamente em segundo plano quando a primeira API falhar. Garante que o lead nunca fique com 0 resultados.</p>
+              <div class="engine-selector-box mt-3">
+                <select id="select-secondary-engine" class="cyber-input font-bold" aria-label="Motor Secundário de Contingência">
+                  <option value="scraperapi">ScraperAPI (Rotação de Proxies Residenciais)</option>
+                  <option value="geckoapi">GeckoAPI (Extração Direta - Alta Fidelidade)</option>
+                  <option value="cloudscraper">Cloudscraper Nativo (Bypass Direto)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ação de salvar motores -->
+          <div class="engine-save-bar mb-5">
+            <div class="engine-save-info">
+              <span class="text-xs text-muted">A alteração nos motores entra em vigor imediatamente para todas as novas consultas.</span>
+            </div>
+            <button id="admin-save-engines-btn" class="cyber-btn-primary btn-save-engines">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              Salvar Ordem dos Motores de Raspagem
+            </button>
+          </div>
+
+          <!-- Gerenciador de Chaves de API (Individual & Em Massa) -->
+          <div class="api-tokens-management-grid mb-6">
+            <!-- Adição Rápida Individual -->
+            <div class="token-manage-card">
+              <div class="token-manage-header">
+                <span class="token-card-heading">ADICIONAR CHAVE INDIVIDUAL</span>
+                <button id="admin-check-all-tokens-btn" class="cyber-btn-secondary text-xs px-3 py-1 btn-audit-all" title="Consultar saldo e validar todos os tokens agora">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                  Auditar Todos
+                </button>
+              </div>
+
+              <div class="token-form-row mb-3">
+                <input type="text" id="admin-new-token-input" class="cyber-input font-mono" placeholder="Cole a chave de API aqui..." aria-label="Nova chave de API">
+              </div>
+
+              <div class="token-form-controls-row">
+                <div class="token-select-group">
+                  <select id="admin-new-token-service" class="cyber-input select-token-service" aria-label="Serviço do Token">
+                    <option value="scraperapi" selected>ScraperAPI</option>
+                    <option value="geckoapi">GeckoAPI</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                </div>
+
+                <div class="token-select-group">
+                  <select id="admin-new-token-role" class="cyber-input select-token-role" aria-label="Função do Token">
+                    <option value="primary" selected>Lote Principal</option>
+                    <option value="secondary">Lote Secundário</option>
+                  </select>
+                </div>
+
+                <button id="admin-add-token-btn" class="cyber-btn-primary btn-add-token-submit">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Adicionar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Adição em Massa / Lista de Tokens -->
+            <div class="token-manage-card">
+              <div class="token-manage-header">
+                <span class="token-card-heading">RECARREGAR EM MASSA (MÚLTIPLOS TOKENS)</span>
+                <div class="bulk-selects-wrap">
+                  <select id="admin-bulk-tokens-service" class="cyber-input text-xs select-bulk-service" aria-label="Serviço do lote">
+                    <option value="scraperapi" selected>ScraperAPI</option>
+                    <option value="geckoapi">GeckoAPI</option>
+                  </select>
+                  <select id="admin-bulk-tokens-role" class="cyber-input text-xs select-bulk-role" aria-label="Função do lote">
+                    <option value="primary" selected>Principal</option>
+                    <option value="secondary">Secundário</option>
+                  </select>
+                </div>
+              </div>
+              <textarea id="admin-bulk-tokens-input" class="cyber-input w-full font-mono text-sm bulk-tokens-textarea" rows="3" placeholder="Cole os tokens aqui (um por linha ou separados por vírgula)..."></textarea>
+              <div class="token-manage-footer">
+                <button id="admin-add-bulk-tokens-btn" class="cyber-btn-primary btn-bulk-tokens-submit">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                  Salvar Lote de Tokens
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th>Chave / Token API</th>
+                  <th>Serviço</th>
+                  <th>Ordem / Papel</th>
+                  <th>Status</th>
+                  <th>Créditos Restantes</th>
+                  <th>Puxadas</th>
+                  <th>Falhas</th>
+                  <th>Última Auditoria</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tokens-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subtab 6: Central de Notificações Supremas -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-notificacoes">
+          <div class="section-title mb-5 flex-between-wrap">
+            <span>Central de Notificações Supremas</span>
+            <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+              <button class="cyber-btn-secondary" style="padding:0.5rem 0.9rem;font-size:0.8rem;" onclick="window.markAllNotificationsRead && window.markAllNotificationsRead()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="display:inline;vertical-align:-2px;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Marcar Todas Lidas
+              </button>
+              <button class="cyber-btn-secondary" style="padding:0.5rem 0.9rem;font-size:0.8rem;" onclick="window.clearReadNotifications && window.clearReadNotifications()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Limpar Lidas
+              </button>
+            </div>
+          </div>
+          <!-- Token Stock Health HUD -->
+          <div style="margin-bottom:1.5rem;">
+            <div class="filter-label" style="margin-bottom:0.65rem;">Saúde do Estoque de Tokens</div>
+            <div id="admin-token-stock-hud" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.85rem;">
+              <div class="stock-health-card health-healthy">Carregando estoque…</div>
+            </div>
+          </div>
+          <div id="admin-notifications-list" style="display:flex;flex-direction:column;gap:0.65rem;">
+            <div class="modern-empty-state">
+              <div class="modern-empty-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="modern-empty-title">Tudo em ordem por aqui</div>
+              <div class="modern-empty-desc">Alertas de cotas baixas, rotação automática de chaves e eventos críticos aparecerão aqui em tempo real.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab 7 (antigo 6): Reiniciar & Limpar Sistema -->
+        <div class="admin-subtab-pane control-glass-card" id="admin-sub-reset">
+          <div class="section-title mb-4 flex-between-wrap">
+            <span>Central de Restauração & Higienização do Sistema</span>
+            <span class="engine-badge bg-status-red text-white">ZONA CRÍTICA DE PRODUÇÃO</span>
+          </div>
+          
+          <div class="system-reset-warning-box mb-6">
+            <div class="reset-icon-wrap">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </div>
+            <div class="reset-text-wrap">
+              <h4 class="text-white font-bold mb-1">Purga Total de Dados de Teste & Restauração ao Estado Puro</h4>
+              <p class="text-sm text-secondary">
+                Esta ação remove todo o histórico de puxadas acumuladas, buscas antigas de testes, logs temporários e esvazia a memória do firewall. Ela reindexa e compacta o banco de dados SQLite para máxima performance em produção real.
+              </p>
+            </div>
+          </div>
+
+          <div class="reset-action-card">
+            <div class="reset-card-header">
+              <span class="reset-card-badge">AUTENTICAÇÃO SUPREMA OBRIGATÓRIA</span>
+              <h3 class="reset-card-title">Confirmar Senha do Admin Supremo</h3>
+              <p class="reset-card-desc">Digite a chave de segurança para validar a assinatura SHA-256 e acionar a telemetria física de limpeza.</p>
+            </div>
+            <div class="reset-form-grid">
+              <div class="reset-input-col">
+                <input type="password" id="admin-reset-passkey-input" class="cyber-input font-mono" placeholder="Digite sua senha de acesso mestre..." autocomplete="current-password">
+              </div>
+              <div class="reset-btn-col">
+                <button id="admin-trigger-reset-btn" class="cyber-btn-primary bg-status-red w-full" onclick="window.triggerSystemResetFromInput()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                  <span>Restaurar e Limpar Tudo</span>
+                </button>
+              </div>
+            </div>
+            <div class="reset-card-footer mt-4">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span>A restauração executa 6 fases em tempo real com telemetria física no servidor.</span>
+            </div>
+          </div>
+        </div>
+        </div> <!-- Fim de admin-content-wrapper -->
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL: CRIAÇÃO / EDIÇÃO DE PERFIL DO LEAD ================= -->
+  <div class="cyber-modal-overlay" id="profile-modal">
+    <div class="cyber-modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="profile-modal-title">Identificação do Lead</h3>
+        <button class="modal-close-btn" id="profile-modal-close" onclick="window.closeProfileModal ? window.closeProfileModal() : null" title="Fechar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-center-preview">
+        <div class="avatar-frame-large">
+          <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22%23111317%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2238%22%20r%3D%2218%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20d%3D%22M25%2082%20C25%2062%2C%2075%2062%2C%2075%2082%22%20fill%3D%22%23ffffff%22%2F%3E%3C%2Fsvg%3E" id="profile-avatar-preview" alt="Preview">
+        </div>
+      </div>
+
+      <div class="filter-group mb-5">
+        <label class="filter-label filter-label-lead" for="profile-vulgo-input">SEU VULGO (CODINOME DE ACESSO)</label>
+        <input type="text" id="profile-vulgo-input" class="cyber-input pl-4" placeholder="NG7K" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="filter-label filter-label-lead">ESCOLHA UM AVATAR CYBERPUNK</div>
+      <div class="avatar-preset-grid" id="avatar-preset-container"></div>
+
+      <!-- Upload da Máquina com Drag and Drop Avançado -->
+      <div class="avatar-upload-area" id="machine-avatar-upload-area" tabindex="0" role="button" aria-label="Anexar Avatar da sua Máquina">
+        <div class="upload-icon-wrapper">
+          <svg class="upload-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="upload-title">Anexar Avatar da sua Máquina</div>
+        <div class="upload-desc">Clique para carregar qualquer foto do seu computador ou arraste aqui</div>
+        <div class="upload-status" id="upload-status-text"></div>
+      </div>
+      <input type="file" id="machine-avatar-file" class="hidden-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" title="Anexar foto de avatar da máquina" aria-label="Anexar foto de avatar da máquina">
+
+      <button id="profile-save-btn" class="cyber-btn-primary w-full mt-6" onclick="window.saveLeadProfile ? window.saveLeadProfile() : null">
+        Salvar & Ingressar no Sistema
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: AUTENTICAÇÃO DO ADMIN SUPREMO ================= -->
+  <div class="cyber-modal-overlay" id="admin-auth-modal">
+    <div class="cyber-modal-content modal-admin-auth">
+      <div class="modal-header">
+        <h3 class="modal-title">Acesso Supremo</h3>
+        <button class="modal-close-btn" id="admin-auth-modal-close" onclick="window.closeAdminAuthModal ? window.closeAdminAuthModal() : null" title="Fechar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-center-preview">
+        <div class="admin-auth-icon-badge">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <p class="admin-auth-desc">Insira a Chave de Segurança Suprema para desbloquear o painel.</p>
+      </div>
+
+      <div class="filter-group mb-5">
+        <label class="filter-label" for="admin-passkey-input">Chave Secreta</label>
+        <input type="password" id="admin-passkey-input" class="cyber-input pl-4" placeholder="Digite a chave mestra...">
+      </div>
+
+      <button id="admin-auth-submit-btn" class="cyber-btn-primary w-full" onclick="window.submitAdminAuth ? window.submitAdminAuth() : null">
+        Autenticar Supremo
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RESTAURAÇÃO DO SISTEMA EM TEMPO REAL ================= -->
+  <div class="cyber-modal-overlay hidden" id="system-restoration-modal">
+    <div class="cyber-modal-content restoration-modal-content">
+      <div class="modal-header">
+        <div class="flex items-center gap-2">
+          <span class="live-dot-pulse bg-status-red" id="restoration-live-dot"></span>
+          <h3 class="modal-title text-white">RESTAURAÇÃO DO SISTEMA EM TEMPO REAL</h3>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="engine-badge font-mono font-bold" id="restoration-progress-pct">0%</span>
+          <button class="modal-close-btn" onclick="window.closeRestorationModal()" title="Fechar Janela de Restauração" aria-label="Fechar modal de restauração">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="restoration-body p-4">
+        <!-- Barra de Progresso Futurista -->
+        <div class="restoration-progress-track mb-5">
+          <div class="restoration-progress-bar" id="restoration-progress-bar"></div>
+        </div>
+
+        <!-- Etapas Físicas em Tempo Real -->
+        <div class="restoration-steps-list mb-5" id="restoration-steps-list">
+          <div class="restoration-step-item" id="r-step-1">
+            <span class="step-num-pill">01</span>
+            <div class="step-info">
+              <strong class="step-title">Autenticação Mestra &amp; Bloqueio de Integridade</strong>
+              <small class="step-desc">Validando credencial SHA-256 e isolando conexões ativas...</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-1"><span class="cyber-spinner-sm"></span></span>
+          </div>
+
+          <div class="restoration-step-item pending" id="r-step-2">
+            <span class="step-num-pill">02</span>
+            <div class="step-info">
+              <strong class="step-title">Purga de Dados de Teste &amp; Histórico OLX</strong>
+              <small class="step-desc">Excluindo registros de puxadas, termos e consultas de teste...</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+          </div>
+
+          <div class="restoration-step-item pending" id="r-step-3">
+            <span class="step-num-pill">03</span>
+            <div class="step-info">
+              <strong class="step-title">Higienização de Logs e Métricas de Auditoria</strong>
+              <small class="step-desc">Zerando contadores de leads e arquivando logs anteriores...</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-3">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+          </div>
+
+          <div class="restoration-step-item pending" id="r-step-4">
+            <span class="step-num-pill">04</span>
+            <div class="step-info">
+              <strong class="step-title">Compactação e Reindexação Física (VACUUM)</strong>
+              <small class="step-desc">Otimizando tabelas SQLite e liberando espaço em disco...</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-4">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+          </div>
+
+          <div class="restoration-step-item pending" id="r-step-5">
+            <span class="step-num-pill">05</span>
+            <div class="step-info">
+              <strong class="step-title">Esvaziamento de Memória Volátil &amp; Firewall</strong>
+              <small class="step-desc">Zerando baldes de rate limit DDoS e limpando cache em RAM...</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+          </div>
+
+          <div class="restoration-step-item pending" id="r-step-6">
+            <span class="step-num-pill">06</span>
+            <div class="step-info">
+              <strong class="step-title">Reinicialização Concluída com Sucesso</strong>
+              <small class="step-desc">Ambiente 100% puro e restaurado para produção real.</small>
+            </div>
+            <span class="step-status-icon" id="r-icon-6">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- Terminal Log Viewer -->
+        <div class="restoration-terminal-box">
+          <div class="terminal-header">
+            <div class="flex items-center gap-1">
+              <span class="terminal-dot red"></span>
+              <span class="terminal-dot yellow"></span>
+              <span class="terminal-dot green"></span>
+            </div>
+            <span class="terminal-title">TELEMETRIA DE SERVIÇO EM TEMPO REAL</span>
+            <span class="terminal-status-tag" id="restoration-terminal-tag">EXECUTANDO</span>
+          </div>
+          <div class="terminal-content font-mono text-xs" id="restoration-terminal-log">
+            <div>[SYS] Inicializando protocolo de restauração do sistema...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer text-right p-4 border-t border-subtle hidden" id="restoration-modal-footer">
+        <button class="cyber-btn-secondary px-5" onclick="window.closeRestorationModal()">
+          Fechar Janela
+        </button>
+        <button class="cyber-btn-primary px-6" onclick="window.closeRestorationModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Concluir e Atualizar Painel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação Rápida de Senha -->
+  <div class="cyber-modal-overlay hidden" id="system-reset-prompt-modal">
+    <div class="cyber-modal-content max-w-450">
+      <div class="modal-header">
+        <h3 class="modal-title text-status-red flex items-center gap-2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          Reiniciar & Limpar Sistema
+        </h3>
+        <button class="modal-close-btn" onclick="window.closeSystemResetModal()" title="Fechar" aria-label="Fechar modal de reinicialização">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body-stack">
+        <p class="modal-desc">
+          Você está prestes a purgar todos os dados de testes (puxadas, buscas e logs). Para executar a restauração real com tela de telemetria, confirme sua senha de acesso ao Painel Admin:
+        </p>
+        <div class="filter-group">
+          <label class="filter-label" for="modal-reset-passkey-input">Senha de Acesso do Admin</label>
+          <input type="password" id="modal-reset-passkey-input" class="cyber-input filter-num-input font-mono" placeholder="Digite sua senha de acesso..." autocomplete="current-password">
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="cyber-btn-secondary" onclick="window.closeSystemResetModal()">Cancelar</button>
+          <button type="button" class="cyber-btn-primary bg-status-red" onclick="window.confirmSystemResetFromModal()">
+            Confirmar e Restaurar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3D HOLOGRAPHIC SCANNER OVERLAY ================= -->
+  <div id="scanner-3d-overlay">
+    <canvas id="scanner-canvas"></canvas>
+    <div class="scanner-hud-text" id="scanner-hud-text">PROCESSANDO...</div>
+    <div class="scanner-telemetry-log" id="scanner-telemetry-log">Iniciando protocolo de raspagem...</div>
+  </div>
+
+  <!-- Container de Notificações Toast -->
+  <div id="toast-container"></div>
+
+  <!-- Scripts do Sistema -->
+  <script src="/static/js/avatars.js?v=3.2"></script>
+  <script src="/static/js/shield.js?v=3.2"></script>
+  <script src="/static/js/dropdown.js?v=3.2"></script>
+  <script src="/static/js/three-bg.js?v=3.2"></script>
+  <script src="/static/js/scanner3d.js?v=3.2"></script>
+  <script src="/static/js/app.js?v=3.2"></script>
+</body>
+</html>
