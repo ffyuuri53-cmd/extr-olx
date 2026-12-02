@@ -2529,13 +2529,28 @@
         content.classList.remove('hidden');
         content.style.display = 'block';
       }
-      renderAdminOverview(ovData);
+      const ovMetrics = ovData.metrics || {};
+      const hasOvData = (ovMetrics.total_leads || 0) > 0 || (ovMetrics.total_queries || 0) > 0;
+      if (hasOvData) {
+        try { sessionStorage.setItem('olx_admin_ov_cache', JSON.stringify(ovData)); } catch (_) {}
+        renderAdminOverview(ovData);
+      } else {
+        const cachedOv = sessionStorage.getItem('olx_admin_ov_cache');
+        renderAdminOverview(cachedOv ? JSON.parse(cachedOv) : ovData);
+      }
 
       // 2. Leads Sincronizados
       const leadsRes = await fetch('/api/admin/leads', { headers: adminHeaders });
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
-        renderAdminLeads(leadsData.leads || []);
+        const leadsArr = leadsData.leads || [];
+        if (leadsArr.length > 0) {
+          try { sessionStorage.setItem('olx_admin_leads_cache', JSON.stringify(leadsArr)); } catch (_) {}
+          renderAdminLeads(leadsArr);
+        } else {
+          const cachedLeads = sessionStorage.getItem('olx_admin_leads_cache');
+          renderAdminLeads(cachedLeads ? JSON.parse(cachedLeads) : leadsArr);
+        }
       }
 
       // 3. Histórico Global de Puxadas

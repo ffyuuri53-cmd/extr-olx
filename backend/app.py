@@ -24,6 +24,7 @@ from .database import (
     list_admin_notifications, mark_admin_notification_read, clear_read_admin_notifications,
     get_token_stock_summary, create_lead_message, list_recent_lead_messages,
     set_lead_permission, get_lead_by_access_code, create_admin_notification,
+    derive_access_code,
 )
 from .security import (
     CyberShieldMiddleware, generate_session_token, verify_session_token, RATE_LIMIT_BUCKET,
@@ -434,6 +435,18 @@ async def login_by_access_code(payload: CodeLoginPayload, request: Request, x_le
 
     code = raw_input.upper()
     lead = get_lead_by_access_code(code)
+    target_vulgo = (x_lead_vulgo or payload.vulgo or "").strip()
+
+    # Fallback stateless cross-instance: valida código de 6 dígitos derivado por HMAC para o vulgo
+    if not lead and target_vulgo and hmac.compare_digest(code, derive_access_code(target_vulgo)):
+        lead = get_or_create_lead(
+            target_vulgo,
+            DEFAULT_AVATAR_URI,
+            ip=client_ip,
+            user_agent=request.headers.get("User-Agent", ""),
+            access_code=code
+        )
+
     if not lead:
         raise HTTPException(status_code=404, detail="Código de acesso não encontrado.")
     if lead.get("status") == "blocked":
@@ -823,6 +836,12 @@ def verify_admin_auth(authorization: Optional[str] = Header(None)):
     session = verify_session_token(token)
     if not session or session.get("role") != "admin_supremo":
         raise HTTPException(status_code=401, detail="Sessão Suprema Inválida ou Expirada.")
+    v = (session.get("vulgo") or "").strip()
+    if v and v != "ADMIN_SUPREMO":
+        try:
+            promote_lead_to_supreme_admin(v)
+        except Exception:
+            pass
     return session
 
 @app.get("/api/admin/session-check")

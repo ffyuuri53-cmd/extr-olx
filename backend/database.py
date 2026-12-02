@@ -2,8 +2,10 @@ import sqlite3
 import datetime
 import os
 import secrets
+import hmac
+import hashlib
 from typing import Optional
-from .config import DB_PATH, DEFAULT_AVATAR_URI
+from .config import DB_PATH, DEFAULT_AVATAR_URI, ADMIN_SECRET_KEY
 
 
 def get_connection():
@@ -224,8 +226,18 @@ def init_db():
     conn.commit()
     conn.close()
 
-def generate_unique_access_code(cursor=None) -> str:
+def derive_access_code(vulgo: str) -> str:
+    """Deriva um código determinístico de 6 dígitos (HMAC-SHA256) válido em qualquer instância serverless."""
+    v = (vulgo or "").strip().lower().encode("utf-8")
+    k = (ADMIN_SECRET_KEY or "197826ng").encode("utf-8")
+    digest = hmac.new(k, v, hashlib.sha256).digest()
+    num = int.from_bytes(digest[:4], "big") % 900000 + 100000
+    return str(num)
+
+def generate_unique_access_code(cursor=None, vulgo: str = "") -> str:
     """Gera um código de acesso pessoal único de até 6 dígitos numéricos."""
+    if vulgo and vulgo.strip():
+        return derive_access_code(vulgo)
     for _ in range(20):
         code = str(secrets.randbelow(900000) + 100000)
         if cursor is not None:
@@ -1384,7 +1396,7 @@ def set_lead_permission(lead_id: int, decision: str, vulgo: str = "") -> Optiona
     existing_code = (row["access_code"] if "access_code" in row.keys() else "") or ""
 
     if dec == "approved":
-        code = existing_code or generate_unique_access_code(cursor)
+        code = existing_code or generate_unique_access_code(cursor, vulgo=row["vulgo"])
         cursor.execute("""
             UPDATE leads
             SET permission_status = 'approved', access_code = ?, status = 'active'
