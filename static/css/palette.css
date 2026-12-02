@@ -944,8 +944,19 @@ select option:hover {
 .toast-success,
 .toast-warning {
   background: var(--charcoal) !important;
-  border: 1px solid var(--border-subtle) !important;
-  border-left: 3px solid var(--volt-lime) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+  color: var(--neutral-white) !important;
+}
+
+.toast-error {
+  background: var(--charcoal) !important;
+  border: 1px solid rgba(239, 68, 68, 0.4) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
   color: var(--neutral-white) !important;
 }
 
@@ -954,10 +965,16 @@ select option:hover {
 .toast-warning .toast-icon-wrap {
   background: var(--volt-lime-soft) !important;
   color: var(--volt-lime) !important;
+  border-radius: 8px !important;
 }
 
 .toast-progress-bar {
   background: var(--volt-lime) !important;
+  height: 2px !important;
+}
+
+.toast-error .toast-progress-bar {
+  background: #ef4444 !important;
 }
 
 /* ---------- Sistema de Permissões & Código Pessoal ---------- */

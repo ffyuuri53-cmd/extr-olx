@@ -85,10 +85,10 @@ window.CyberShield = (function() {
     activeToasts.set(message, now);
 
     const colorMap = {
-      info:    { stroke: '#38bdf8', bar: '#38bdf8', iconPath: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>' },
-      success: { stroke: '#10b981', bar: '#10b981', iconPath: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>' },
+      info:    { stroke: '#CAEF45', bar: '#CAEF45', iconPath: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>' },
+      success: { stroke: '#CAEF45', bar: '#CAEF45', iconPath: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>' },
       error:   { stroke: '#ef4444', bar: '#ef4444', iconPath: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>' },
-      warning: { stroke: '#f59e0b', bar: '#f59e0b', iconPath: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' }
+      warning: { stroke: '#D4D4D4', bar: '#D4D4D4', iconPath: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' }
     };
     const cfg = colorMap[type] || colorMap.info;
 
