@@ -419,3 +419,73 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 .cyber-table tr:hover td {
   background: rgba(202, 239, 69, 0.04) !important;
 }
+
+/* ---------- Painel Supremo: Motores, Tokens, Notificações, Stats & Restauração ---------- */
+.flag-box,
+.token-manage-card,
+.engine-save-bar,
+.api-engine-card,
+.stock-health-card,
+.system-reset-warning-box,
+.reset-action-card,
+.notif-empty-state,
+.notif-item-card,
+.admin-stat-row {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+.api-engine-card.active-primary {
+  border-color: var(--volt-lime) !important;
+  box-shadow: 0 0 0 1px var(--volt-lime-soft) !important;
+}
+
+.api-engine-card.active-secondary {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.engine-role-badge.primary-badge {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.engine-role-badge.secondary-badge {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.stock-health-card.health-healthy {
+  border-color: var(--volt-lime-border) !important;
+}
+
+.stock-health-card.health-warning,
+.stock-health-card.health-critical {
+  border-color: var(--border-subtle) !important;
+}
+
+.reset-icon-wrap {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--volt-lime) !important;
+}
+
+.reset-card-badge {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.cyber-btn-primary.bg-status-red {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+}
+
+.engine-badge.bg-status-red {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}

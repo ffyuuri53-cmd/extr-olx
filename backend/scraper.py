@@ -1063,6 +1063,8 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
     is_serverless = os.environ.get("VERCEL") == "1" or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
     max_p = 3 if is_serverless else 30
     clamped_pages = max(1, min(max_p, int(pages or 1)))
+    if min_price is not None and max_price is not None and min_price > 0 and max_price > 0 and min_price > max_price:
+        min_price, max_price = max_price, min_price
     all_ads = []
     seen_ids = set()
     engines_used = set()
@@ -1157,6 +1159,36 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
                     continue
                 break
 
+    # 3. Fallback inteligente de bairro: se a busca estrita com bairro em 'q' retornou 0 anúncios,
+    # consulta sem o bairro na query e filtra/prioriza por localização em memória para evitar falsos zeros.
+    if not all_ads and len(seen_ids) == 0 and neighborhood and neighborhood.strip():
+        nb_clean = neighborhood.strip().lower()
+        try:
+            fallback_url = build_olx_url(
+                keyword=keyword,
+                state_uf=state_uf,
+                category_id=category_id,
+                min_price=min_price,
+                max_price=max_price,
+                sort_by=sort_by,
+                page=1,
+                city_slug=city_slug,
+                neighborhood=""
+            )
+            html_fb, meta_fb = fetch_olx_html(fallback_url, prefer_engine=primary_engine, return_meta=True)
+            if meta_fb and meta_fb.get("engine"):
+                engines_used.add(meta_fb["engine"])
+            fb_ads, _ = parse_search_ads(html_fb, sort_by=sort_by, min_price=min_price, max_price=max_price)
+            if fb_ads:
+                nb_matched = [
+                    a for a in fb_ads
+                    if nb_clean in (a.get("location") or "").lower()
+                    or nb_clean in (a.get("title") or "").lower()
+                ]
+                _filter_and_append(nb_matched if nb_matched else fb_ads)
+        except Exception as nb_err:
+            logger.warning(f"Fallback inteligente de bairro falhou: {nb_err}")
+
     # Guarda todos os preços escaneados do mercado real antes de subamostragens/filtros
     market_prices = [a["price"] for a in all_ads if a.get("price", 0) > 0]
 
@@ -1212,6 +1244,14 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
 
     if only_new_sellers:
         all_ads = [a for a in all_ads if not a.get("_discard")]
+
+    # Ordenação global consistente após agregação multi-página
+    if sort_by == "cheapest":
+        all_ads.sort(key=lambda x: (x.get("price", 0) <= 0, x.get("price", 0)))
+    elif sort_by == "expensive":
+        all_ads.sort(key=lambda x: x.get("price", 0), reverse=True)
+    elif sort_by == "recent":
+        all_ads.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
 
     contact_filtered_out = 0
     if only_with_contact:
