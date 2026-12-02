@@ -464,6 +464,100 @@ select option:hover {
   }
 }
 
+/* ---------- Cards de Produtos Encontrados (Paleta Oficial & Botão WhatsApp) ---------- */
+.results-summary-banner,
+.ad-card {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.ad-card:hover {
+  border-color: var(--volt-lime-border) !important;
+}
+
+.ad-card-description-box {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.ad-price-display {
+  color: var(--neutral-white) !important;
+}
+
+.ad-top-deal-tag,
+.ad-lead-score-pill,
+.seller-newbie-pill,
+.ad-card-olxpay-badge {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.ad-lead-tag,
+.ad-lead-tag.lead-hot,
+.ad-lead-tag.lead-warm,
+.ad-lead-tag.lead-regular,
+.ad-card-diff-tag,
+.ad-neighborhood-badge,
+.ad-neighborhood-badge.badge-high-income,
+.seller-sales-pill,
+.seller-low-ads-pill,
+.seller-rating-pill,
+.ad-badge-pill {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.ad-contact-action-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ad-btn-wpp {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  border: 1px solid var(--volt-lime) !important;
+  font-weight: 700 !important;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.ad-btn-wpp:hover {
+  background: var(--volt-lime-hover) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.ad-btn-wpp-missing {
+  background: var(--surface-dark) !important;
+  color: var(--neutral-light) !important;
+  border: 1px solid var(--border-subtle) !important;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.ad-btn-validate {
+  background: var(--surface-dark) !important;
+  color: var(--neutral-white) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.ad-btn-validate:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
 /* ---------- Painel Supremo: Motores, Tokens, Notificações, Stats & Restauração ---------- */
 .flag-box,
 .token-manage-card,

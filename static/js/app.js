@@ -934,19 +934,29 @@
               <!-- Ação 2: Contato Direto e Fechamento -->
               <div class="ad-contact-action-row">
                 ${a.contact && a.contact.has_phone ? `
-                  <a href="${a.contact.whatsapp_url}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp" title="Negociar direto pelo WhatsApp oficial com script pronto">
+                  <a href="${(() => {
+                    const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
+                    const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
+                    const sellerTxt = a.seller_name ? (' ' + a.seller_name.split(' ')[0]) : '';
+                    const msg = `Olá${sellerTxt}! Vi seu anúncio "${a.title}" na OLX por ${priceFmt} e tenho interesse. Ainda está disponível?`;
+                    return digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : a.contact.whatsapp_url;
+                  })()}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp" title="Chamar vendedor agora no WhatsApp com mensagem pronta">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
-                    <span>WhatsApp: <strong>${a.contact.phone_formatted}</strong></span>
+                    <span>Chamar já no WhatsApp (${a.contact.phone_formatted})</span>
                   </a>
                 ` : (a.contact && a.contact.has_email ? `
-                  <a href="mailto:${a.contact.email}?subject=Interesse%20no%20anuncio%20OLX" class="ad-btn-wpp" style="background:#2563eb;" title="Enviar e-mail direto ao vendedor">
+                  <a href="mailto:${a.contact.email}?subject=${encodeURIComponent('Interesse no anúncio: ' + a.title)}" class="ad-btn-wpp" title="Enviar e-mail direto ao vendedor">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                     <span>E-mail: <strong>${a.contact.email}</strong></span>
                   </a>
                 ` : `
+                  <button type="button" class="ad-btn-wpp ad-btn-wpp-probe" data-probe-url="${a.url}" data-ad-title="${String(a.title || '').replace(/"/g, '&quot;')}" data-ad-price="${priceFmt}" data-ad-seller="${String(a.seller_name || '').replace(/"/g, '&quot;')}" title="Extrair WhatsApp do vendedor via ScraperAPI e chamar agora">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
+                    <span>Chamar já no WhatsApp</span>
+                  </button>
                   <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp-missing" title="Abrir chat direto na plataforma da OLX">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    <span>Negociar no Chat da OLX</span>
+                    <span>Chat OLX</span>
                   </a>
                 `)}
               </div>
@@ -964,6 +974,57 @@
         const urlInput = document.getElementById('validator-url-input');
         if (urlInput) urlInput.value = url;
         runAdValidation(url);
+      });
+    });
+
+    // Listener inteligente para "Chamar já no WhatsApp" (extrai via ScraperAPI em tempo real se ainda não capturado)
+    container.querySelectorAll('.ad-btn-wpp-probe').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const url = btn.getAttribute('data-probe-url');
+        const title = btn.getAttribute('data-ad-title') || 'Anúncio OLX';
+        const price = btn.getAttribute('data-ad-price') || '';
+        const seller = btn.getAttribute('data-ad-seller') || '';
+        const spanEl = btn.querySelector('span');
+        const origText = spanEl ? spanEl.textContent : 'Chamar já no WhatsApp';
+        btn.disabled = true;
+        if (spanEl) spanEl.textContent = 'Extraindo WhatsApp...';
+
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (state.currentLead && state.currentLead.vulgo) {
+            headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
+          }
+          const res = await fetch('/api/validate-ad', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ ad_url: url })
+          });
+          const data = await res.json();
+          const c = data && data.contact ? data.contact : null;
+          if (c && c.has_phone) {
+            const digits = String(c.phone_formatted || c.whatsapp_url || '').replace(/\D/g, '');
+            const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
+            const sellerTxt = seller ? (' ' + seller.split(' ')[0]) : '';
+            const msg = `Olá${sellerTxt}! Vi seu anúncio "${title}" na OLX por ${price} e tenho interesse. Ainda está disponível?`;
+            const waUrl = digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : c.whatsapp_url;
+            if (spanEl) spanEl.textContent = `WhatsApp: ${c.phone_formatted}`;
+            CyberShield.showToast(`WhatsApp localizado: ${c.phone_formatted}`, 'success');
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+          } else if (c && c.has_email) {
+            if (spanEl) spanEl.textContent = `E-mail: ${c.email}`;
+            CyberShield.showToast(`E-mail localizado: ${c.email}`, 'info');
+            window.location.href = `mailto:${c.email}?subject=${encodeURIComponent('Interesse no anúncio: ' + title)}`;
+          } else {
+            if (spanEl) spanEl.textContent = 'Chat OLX (Sem nº público)';
+            CyberShield.showToast('Vendedor ocultou o número na OLX. Abrindo chat oficial.', 'info');
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        } catch (err) {
+          if (spanEl) spanEl.textContent = origText;
+          CyberShield.showToast('Erro ao consultar contato do anúncio.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
   }
