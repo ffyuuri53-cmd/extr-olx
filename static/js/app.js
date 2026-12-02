@@ -840,36 +840,25 @@
       const badgesHtml = uniqueBadges.slice(0, 3).map(b => `<span class="ad-pill-badge">${b}</span>`).join('');
 
       return `
-        <div class="ad-3d-card ${a.is_top_deal ? 'ad-card-top-deal-highlight' : ''}" data-url="${a.url}" data-id="${a.id || ''}">
+        <div class="ad-3d-card ad-card-compact ${a.is_top_deal ? 'ad-card-top-deal-highlight' : ''}" data-url="${a.url}" data-id="${a.id || ''}">
           <div class="ad-card-media">
             <img src="${a.image || FALLBACK_AD_IMG}" data-src-original="${a.image || ''}" alt="${a.title}" class="ad-card-img" loading="lazy" referrerpolicy="no-referrer" onerror="handleAdImgError(this)">
             <div class="ad-card-overlay-top">
               <div class="ad-overlay-left-tags">
-                <span class="ad-price-tier-tag ${tierClass}">
-                  ${a.price_badge || 'Preço Normal'}
-                </span>
-                ${a.is_top_deal ? `<span class="ad-top-deal-tag" title="Analisado como uma das melhores ofertas de compra/revenda"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block;vertical-align:middle;margin-right:3px;"><polygon points="12 2 2 7 12 22 22 7 12 2"></polygon><polyline points="2 7 12 13 22 7"></polyline><line x1="12" y1="22" x2="12" y2="13"></line></svg>${a.deal_tag || 'MELHOR OFERTA'}</span>` : ''}
+                <span class="ad-price-tier-tag ${tierClass}">${a.price_badge || 'Na Média'}</span>
+                ${a.is_top_deal ? `<span class="ad-top-deal-tag">${a.deal_tag || 'MELHOR OFERTA'}</span>` : ''}
               </div>
-              ${a.lead_category ? `<span class="ad-lead-tag ${a.lead_badge_class || 'lead-regular'}" title="Temperatura de Fechamento do Lead">${a.lead_category}</span>` : ''}
+              ${a.lead_score ? `<span class="ad-lead-score-pill" title="Pontuação de Oportunidade">Lead ${a.lead_score}/100</span>` : ''}
             </div>
-            ${a.has_olx_pay ? `<span class="ad-card-olxpay-badge" title="Pagamento Seguro com Garantia OLX"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block;vertical-align:middle;margin-right:3px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>OLX PAY</span>` : ''}
           </div>
           <div class="ad-card-body">
-            <div class="ad-card-top-row">
-              <span class="ad-card-id-code">ID: ${a.id || 'OLX'}</span>
-              ${a.lead_score ? `<span class="ad-lead-score-pill" title="Pontuação de Oportunidade do Lead"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display:inline-block;vertical-align:middle;margin-right:2px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Lead ${a.lead_score}/100</span>` : ''}
-              ${a.diff_label ? `<span class="ad-card-diff-tag">${a.diff_label}</span>` : ''}
-            </div>
-
-            ${badgesHtml ? `<div class="ad-badges-row">${badgesHtml}</div>` : ''}
-            
             <h3 class="ad-card-title" title="${a.title}">
               <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ad-card-title-link">${a.title}</a>
             </h3>
 
             <div class="ad-price-section">
               <div class="ad-price-display">${priceFmt}</div>
-              ${a.installments ? `<div class="ad-installment-info"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg> ${a.installments}</div>` : ''}
+              ${a.installments ? `<div class="ad-installment-info">${a.installments}</div>` : ''}
             </div>
 
             ${a.description ? `
@@ -879,83 +868,53 @@
             ` : ''}
 
             <div class="ad-meta-info">
-              <div class="ad-meta-row" title="Localização do anúncio">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                <span class="truncate">${a.location}</span>
-              </div>
-              ${(a.lead_intel && a.lead_intel.neighborhood_intel && a.lead_intel.neighborhood_intel.has_neighborhood_data) ? `
-                <div class="ad-meta-row" title="${a.lead_intel.neighborhood_intel.perfil || 'Base socioeconômica cadastrada'}">
-                  <span class="ad-neighborhood-badge ${a.lead_intel.neighborhood_intel.classe && a.lead_intel.neighborhood_intel.classe.includes('A') ? 'badge-high-income' : ''}">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                    <strong>${a.lead_intel.neighborhood_intel.bairro_detectado || 'Bairro'}</strong>: Renda ${a.lead_intel.neighborhood_intel.renda_media || 'n/d'} • ${a.lead_intel.neighborhood_intel.classe || 'n/d'}
-                  </span>
-                </div>
-              ` : ''}
-              <div class="ad-meta-row" title="Data da publicação">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                <span>${a.date || 'Data não informada'}</span>
+              <div class="ad-meta-row" title="Localização e data">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span class="truncate">${a.location}${a.date ? ' • ' + a.date : ''}</span>
               </div>
               <div class="ad-meta-row ad-seller-badge-row">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>Vendedor: <strong class="text-white">${a.seller_name || 'Não informado'}</strong> ${(a.seller_score !== null && a.seller_score !== undefined && a.seller_score !== '') ? `<span class="seller-rating-pill" title="Nota do vendedor exibida na OLX">${a.seller_score}</span>` : ''}</span>
-                ${(a.sales_completed === 0 || a.is_new_seller) ? `
-                  <span class="seller-newbie-pill" title="Vendedor recente com 0 vendas anteriores na OLX - Alta margem de negociação">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block;vertical-align:middle;margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                    0 VENDAS (NOVO)
-                  </span>
-                ` : (a.sales_completed !== undefined && a.sales_completed !== null ? `
-                  <span class="seller-sales-pill" title="${a.sales_completed} vendas concluídas">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                    ${a.sales_completed} ${a.sales_completed === 1 ? 'venda' : 'vendas'}
-                  </span>
-                ` : '')}
-                ${a.active_ads_180d !== undefined && a.active_ads_180d <= 2 ? `
-                  <span class="seller-low-ads-pill" title="${a.active_ads_180d} anúncios ativos nos últimos 180 dias">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:2px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
-                    ${a.active_ads_180d} anúncio(s)
-                  </span>
-                ` : ''}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span class="truncate"><strong class="text-white">${a.seller_name || 'Anunciante'}</strong></span>
+                ${(a.sales_completed === 0 || a.is_new_seller) ? `<span class="seller-newbie-pill">0 VENDAS</span>` : (a.sales_completed ? `<span class="seller-sales-pill">${a.sales_completed}v</span>` : '')}
               </div>
             </div>
 
-            <!-- Bloco de Ações Estratégicas: 2 Ações Precisas e Descoladas -->
-            <div class="ad-actions-container">
-              <!-- Ação 1: Auditoria Neural Completa do Anúncio -->
-              <div class="ad-actions-row">
-                <button class="ad-btn-validate" data-validate-url="${a.url}" title="Auditar procedência, reputação e margem de negociação">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                  <span>Auditar Anúncio</span>
-                </button>
-                <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ad-btn-external" title="Abrir página oficial do anúncio na OLX">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <!-- Barra Compacta e Flexível de Ações Rápidas -->
+            <div class="ad-actions-compact-bar">
+              ${a.contact && a.contact.has_phone ? `
+                <a href="${(() => {
+                  const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
+                  const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
+                  const sellerTxt = a.seller_name ? (' ' + a.seller_name.split(' ')[0]) : '';
+                  const msg = `Olá${sellerTxt}! Vi seu anúncio "${a.title}" na OLX por ${priceFmt} e tenho interesse. Ainda está disponível?`;
+                  return digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : a.contact.whatsapp_url;
+                })()}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp" title="Chamar vendedor agora no WhatsApp">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
+                  <span>WhatsApp • ${a.contact.phone_formatted}</span>
                 </a>
-              </div>
-
-              <!-- Ação 2: Contato Direto e Fechamento -->
-              <div class="ad-contact-action-row">
-                ${a.contact && a.contact.has_phone ? `
-                  <a href="${(() => {
-                    const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
-                    const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
-                    const sellerTxt = a.seller_name ? (' ' + a.seller_name.split(' ')[0]) : '';
-                    const msg = `Olá${sellerTxt}! Vi seu anúncio "${a.title}" na OLX por ${priceFmt} e tenho interesse. Ainda está disponível?`;
-                    return digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : a.contact.whatsapp_url;
-                  })()}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp" title="Chamar vendedor agora no WhatsApp com mensagem pronta">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
-                    <span>Chamar já no WhatsApp (${a.contact.phone_formatted})</span>
-                  </a>
-                ` : (a.contact && a.contact.has_email ? `
-                  <a href="mailto:${a.contact.email}?subject=${encodeURIComponent('Interesse no anúncio: ' + a.title)}" class="ad-btn-wpp" title="Enviar e-mail direto ao vendedor">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                    <span>E-mail: <strong>${a.contact.email}</strong></span>
-                  </a>
-                ` : `
-                  <button type="button" class="ad-btn-wpp ad-btn-wpp-probe" data-probe-url="${a.url}" data-ad-title="${String(a.title || '').replace(/"/g, '&quot;')}" data-ad-price="${priceFmt}" data-ad-seller="${String(a.seller_name || '').replace(/"/g, '&quot;')}" title="Extrair WhatsApp ou e-mail do vendedor via ScraperAPI">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
-                    <span>Chamar já no WhatsApp</span>
-                  </button>
-                `)}
-              </div>
+                <button type="button" class="ad-btn-icon ad-btn-copy-contact" data-copy-val="${a.contact.phone_formatted}" title="Copiar telefone">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              ` : (a.contact && a.contact.has_email ? `
+                <a href="mailto:${a.contact.email}?subject=${encodeURIComponent('Interesse no anúncio: ' + a.title)}" class="ad-btn-wpp" title="Enviar e-mail direto">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  <span>${a.contact.email}</span>
+                </a>
+                <button type="button" class="ad-btn-icon ad-btn-copy-contact" data-copy-val="${a.contact.email}" title="Copiar e-mail">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              ` : `
+                <button type="button" class="ad-btn-wpp ad-btn-wpp-probe" data-probe-url="${a.url}" data-ad-title="${String(a.title || '').replace(/"/g, '&quot;')}" data-ad-price="${priceFmt}" data-ad-seller="${String(a.seller_name || '').replace(/"/g, '&quot;')}" title="Extrair WhatsApp ou e-mail via ScraperAPI">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
+                  <span>Chamar já no WhatsApp</span>
+                </button>
+              `)}
+              <button type="button" class="ad-btn-icon ad-btn-validate" data-validate-url="${a.url}" title="Auditar Anúncio">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              </button>
+              <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ad-btn-icon" title="Abrir anúncio na OLX">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </a>
             </div>
           </div>
         </div>
@@ -970,6 +929,17 @@
         const urlInput = document.getElementById('validator-url-input');
         if (urlInput) urlInput.value = url;
         runAdValidation(url);
+      });
+    });
+
+    // Listener para copiar contato rápido
+    container.querySelectorAll('.ad-btn-copy-contact').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-copy-val') || '';
+        if (val && navigator.clipboard) {
+          navigator.clipboard.writeText(val);
+          CyberShield.showToast(`Contato copiado: ${val}`, 'success');
+        }
       });
     });
 

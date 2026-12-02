@@ -464,27 +464,71 @@ select option:hover {
   }
 }
 
-/* ---------- Cards de Produtos Encontrados (Paleta Oficial & Botão WhatsApp) ---------- */
+/* ---------- Cards de Produtos Encontrados (Compactos, Modernos & Paleta Oficial) ---------- */
 .results-summary-banner,
+.ad-3d-card,
 .ad-card {
   background: var(--charcoal) !important;
   border: 1px solid var(--border-subtle) !important;
 }
 
+.ad-3d-card.ad-card-compact {
+  border-radius: 14px !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-3d-card.ad-card-compact .ad-card-media {
+  height: 150px !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-card-body {
+  padding: 0.9rem 1rem !important;
+  gap: 0.55rem !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.ad-3d-card.ad-card-compact .ad-card-title {
+  font-size: 0.95rem !important;
+  line-height: 1.3 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0 !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-price-display {
+  font-size: 1.25rem !important;
+  color: var(--neutral-white) !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-card-description-box {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  padding: 0.5rem 0.7rem !important;
+  border-radius: 8px !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-card-description-text {
+  font-size: 0.78rem !important;
+  color: var(--neutral-light) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0 !important;
+}
+
+.ad-3d-card:hover,
 .ad-card:hover {
   border-color: var(--volt-lime-border) !important;
 }
 
-.ad-card-description-box {
-  background: var(--surface-dark) !important;
-  border: 1px solid var(--border-subtle) !important;
-  color: var(--neutral-light) !important;
-}
-
-.ad-price-display {
-  color: var(--neutral-white) !important;
-}
-
+.ad-price-tier-tag,
 .ad-top-deal-tag,
 .ad-lead-score-pill,
 .seller-newbie-pill,
@@ -492,15 +536,13 @@ select option:hover {
   background: var(--volt-lime-soft) !important;
   border: 1px solid var(--volt-lime-border) !important;
   color: var(--volt-lime) !important;
+  font-size: 0.7rem !important;
+  padding: 0.2rem 0.55rem !important;
 }
 
 .ad-lead-tag,
-.ad-lead-tag.lead-hot,
-.ad-lead-tag.lead-warm,
-.ad-lead-tag.lead-regular,
 .ad-card-diff-tag,
 .ad-neighborhood-badge,
-.ad-neighborhood-badge.badge-high-income,
 .seller-sales-pill,
 .seller-low-ads-pill,
 .seller-rating-pill,
@@ -510,52 +552,60 @@ select option:hover {
   color: var(--neutral-light) !important;
 }
 
-.ad-contact-action-row {
+.ad-actions-compact-bar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
 }
 
-.ad-btn-wpp {
-  flex: 1;
+.ad-btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  background: var(--volt-lime) !important;
-  color: var(--void-black) !important;
-  border: 1px solid var(--volt-lime) !important;
-  font-weight: 700 !important;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: var(--surface-dark) !important;
+  color: var(--neutral-light) !important;
+  border: 1px solid var(--border-subtle) !important;
   border-radius: 8px;
-  padding: 0.6rem 0.9rem;
   cursor: pointer;
   transition: all 0.2s ease;
   text-decoration: none;
 }
 
+.ad-btn-icon:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.ad-btn-wpp {
+  flex: 1;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  border: 1px solid var(--volt-lime) !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ad-btn-wpp:hover {
   background: var(--volt-lime-hover) !important;
   box-shadow: var(--volt-lime-glow) !important;
-}
-
-.ad-btn-wpp-missing {
-  background: var(--surface-dark) !important;
-  color: var(--neutral-light) !important;
-  border: 1px solid var(--border-subtle) !important;
-  padding: 0.6rem 0.85rem;
-  border-radius: 8px;
-  white-space: nowrap;
-}
-
-.ad-btn-validate {
-  background: var(--surface-dark) !important;
-  color: var(--neutral-white) !important;
-  border: 1px solid var(--border-subtle) !important;
-}
-
-.ad-btn-validate:hover {
-  border-color: var(--volt-lime-border) !important;
-  color: var(--volt-lime) !important;
 }
 
 /* ---------- Painel Supremo: Motores, Tokens, Notificações, Stats & Restauração ---------- */
