@@ -238,14 +238,31 @@
     if (!cityContainer) return;
 
     const citiesList = (state.cities && state.cities[uf]) ? state.cities[uf] : [];
-    const cityItems = [
-      { value: "", label: uf === "BR" ? "Selecione uma UF primeiro" : `Todas as Cidades de ${uf}`, badge: "" },
-      ...citiesList.map(c => ({
-        value: c.slug,
-        label: c.name,
-        badge: ""
-      }))
-    ];
+    let cityItems = [];
+    if (uf === "BR" && state.cities) {
+      cityItems.push({ value: "", label: "Todas as Cidades (ou busque abaixo)", badge: "BR" });
+      Object.entries(state.cities).forEach(([ufKey, list]) => {
+        if (!Array.isArray(list)) return;
+        list.forEach(c => {
+          if (c && c.slug) {
+            cityItems.push({
+              value: `${ufKey}::${c.slug}`,
+              label: c.name,
+              badge: ufKey
+            });
+          }
+        });
+      });
+    } else {
+      cityItems = [
+        { value: "", label: `Todas as Cidades de ${uf}`, badge: "" },
+        ...citiesList.map(c => ({
+          value: c.slug,
+          label: c.name,
+          badge: ""
+        }))
+      ];
+    }
 
     state.selectedCity = "";
     if (window.CyberDropdown) {
@@ -256,7 +273,23 @@
         hasSearch: true,
         searchPlaceholder: "Buscar cidade...",
         onChange: (val) => {
-          state.selectedCity = val;
+          if (val && val.includes("::")) {
+            const [targetUf, targetSlug] = val.split("::");
+            state.selectedState = targetUf;
+            if (state.dropdowns.state && typeof state.dropdowns.state.setValue === "function") {
+              state.dropdowns.state.setValue(targetUf, true);
+            }
+            updateCityDropdown(targetUf);
+            state.selectedCity = targetSlug;
+            if (state.dropdowns.city && typeof state.dropdowns.city.setValue === "function") {
+              state.dropdowns.city.setValue(targetSlug, true);
+            }
+            if (typeof window.updateNeighborhoodSuggestions === "function") {
+              window.updateNeighborhoodSuggestions();
+            }
+          } else {
+            state.selectedCity = val;
+          }
         }
       });
     }

@@ -1061,7 +1061,7 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
     - Filtro por Cidade e Bairro com análise inteligente
     """
     is_serverless = os.environ.get("VERCEL") == "1" or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
-    max_p = 3 if is_serverless else 30
+    max_p = 10 if is_serverless else 30
     clamped_pages = max(1, min(max_p, int(pages or 1)))
     if min_price is not None and max_price is not None and min_price > 0 and max_price > 0 and min_price > max_price:
         min_price, max_price = max_price, min_price
@@ -1119,7 +1119,8 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
     # 2. Pipeline HTML (primário quando cloudscraper/scraperapi, ou failover automático quando geckoapi não retornou)
     if not all_ads:
         html_prefer = secondary_engine if primary_engine == "geckoapi" else primary_engine
-        for page_num in range(1, clamped_pages + 1):
+
+        def _fetch_one_page(p_num: int):
             target_url = build_olx_url(
                 keyword=keyword,
                 state_uf=state_uf,
@@ -1127,37 +1128,51 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
                 min_price=min_price,
                 max_price=max_price,
                 sort_by=sort_by,
-                page=page_num,
+                page=p_num,
                 city_slug=city_slug,
                 neighborhood=neighborhood
             )
+            html, fetch_meta = fetch_olx_html(target_url, prefer_engine=html_prefer, return_meta=True)
+            p_ads, _ = parse_search_ads(html, sort_by=sort_by, min_price=min_price, max_price=max_price)
+            return p_num, p_ads, (fetch_meta.get("engine") if fetch_meta else None)
+
+        if clamped_pages > 1:
+            page_results = {}
+            with ThreadPoolExecutor(max_workers=5 if is_serverless else 6) as page_exec:
+                futures = [page_exec.submit(_fetch_one_page, pn) for pn in range(1, clamped_pages + 1)]
+                for fut in futures:
+                    try:
+                        pn, p_ads, eng_used = fut.result(timeout=25)
+                        if eng_used:
+                            engines_used.add(eng_used)
+                        if p_ads:
+                            page_results[pn] = p_ads
+                    except Exception as p_err:
+                        logger.warning(f"Erro paralelo ao consultar página na OLX: {p_err}")
+            for pn in sorted(page_results.keys()):
+                _filter_and_append(page_results[pn])
+        else:
             try:
-                html, fetch_meta = fetch_olx_html(target_url, prefer_engine=html_prefer, return_meta=True)
-                if fetch_meta and fetch_meta.get("engine"):
-                    engines_used.add(fetch_meta["engine"])
-                page_ads, _ = parse_search_ads(html, sort_by=sort_by, min_price=min_price, max_price=max_price)
-                if not page_ads:
-                    if page_num == 1 and secondary_engine == "geckoapi" and primary_engine != "geckoapi":
-                        logger.info("Tentando motor secundário GeckoAPI para resgate de anúncios...")
-                        gecko_fallback = extract_with_geckoapi(
-                            keyword=keyword,
-                            state_uf=state_uf,
-                            category_path=category_id if category_id != "todas" else "",
-                            page=1,
-                            city=city_slug,
-                            region=neighborhood
-                        )
-                        if gecko_fallback:
-                            engines_used.add("geckoapi")
-                            page_ads = gecko_fallback
-                    if not page_ads:
-                        break
-                _filter_and_append(page_ads)
+                _, page_ads, eng_used = _fetch_one_page(1)
+                if eng_used:
+                    engines_used.add(eng_used)
+                if not page_ads and secondary_engine == "geckoapi" and primary_engine != "geckoapi":
+                    logger.info("Tentando motor secundário GeckoAPI para resgate de anúncios...")
+                    gecko_fallback = extract_with_geckoapi(
+                        keyword=keyword,
+                        state_uf=state_uf,
+                        category_path=category_id if category_id != "todas" else "",
+                        page=1,
+                        city=city_slug,
+                        region=neighborhood
+                    )
+                    if gecko_fallback:
+                        engines_used.add("geckoapi")
+                        page_ads = gecko_fallback
+                if page_ads:
+                    _filter_and_append(page_ads)
             except Exception as p_err:
-                logger.warning(f"Erro ao consultar página {page_num} na OLX: {p_err}")
-                if page_num == 1 and clamped_pages > 1:
-                    continue
-                break
+                logger.warning(f"Erro ao consultar página 1 na OLX: {p_err}")
 
     # 3. Fallback inteligente de bairro: se a busca estrita com bairro em 'q' retornou 0 anúncios,
     # consulta sem o bairro na query e filtra/prioriza por localização em memória para evitar falsos zeros.
@@ -1207,7 +1222,15 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
                 ad_item["seller_name"] = ad_detail["sellerName"]
 
             default_ddd = str(ad_detail.get("ddd") or "")
-            contact = extract_phone_and_whatsapp(f"{ad_item.get('title', '')}\n{desc_clean}", default_ddd=default_ddd)
+            extra_contact_chunks = [
+                str(ad_item.get("title", "")),
+                str(desc_clean),
+                str(ad_detail.get("phone") or ""),
+                str(ad_detail.get("sellerPhone") or ""),
+                str(ad_detail.get("email") or ""),
+                str(ad_detail.get("sellerEmail") or ""),
+            ]
+            contact = extract_phone_and_whatsapp("\n".join(extra_contact_chunks), default_ddd=default_ddd)
             if contact and (contact.get("has_phone") or contact.get("has_email") or contact.get("has_contact")):
                 ad_item["contact"] = contact
 
@@ -1230,16 +1253,16 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
 
     # Enriquecimento paralelo unificado
     if (fetch_full_descriptions or only_new_sellers) and all_ads:
-        limit_count = 6 if is_serverless else 15
+        limit_count = 12 if is_serverless else 20
         target_sub_ads = all_ads[:limit_count]
-        with ThreadPoolExecutor(max_workers=6 if is_serverless else 8) as executor:
+        with ThreadPoolExecutor(max_workers=8) as executor:
             list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=only_new_sellers), target_sub_ads))
 
     if only_with_contact and all_ads:
         unenriched = [a for a in all_ads if not a.get("description") and not a.get("_discard")]
         if unenriched:
-            sample_to_check = unenriched[:8 if is_serverless else 15]
-            with ThreadPoolExecutor(max_workers=6 if is_serverless else 8) as executor:
+            sample_to_check = unenriched[:12 if is_serverless else 20]
+            with ThreadPoolExecutor(max_workers=8) as executor:
                 list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=False), sample_to_check))
 
     if only_new_sellers:

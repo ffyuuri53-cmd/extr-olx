@@ -153,11 +153,13 @@ window.CyberDropdown = (function() {
     });
 
     if (searchInput) {
+      const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
       searchInput.addEventListener("input", (e) => {
-        const query = e.target.value.toLowerCase().trim();
+        const query = norm(e.target.value);
         const filtered = items.filter(it => 
-          it.label.toLowerCase().includes(query) || 
-          (it.value && it.value.toLowerCase().includes(query))
+          norm(it.label).includes(query) || 
+          norm(it.badge).includes(query) ||
+          norm(it.value).includes(query)
         );
         renderList(filtered);
       });
