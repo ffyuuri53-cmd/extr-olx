@@ -375,6 +375,36 @@ async def register_or_login(payload: Optional[AuthPayload] = None, request: Requ
         "token": token
     }
 
+@app.api_route("/api/auth/request-code", methods=["POST", "OPTIONS"])
+async def request_lead_access_code(request: Request, x_lead_vulgo: Optional[str] = Header(None)):
+    if request.method == "OPTIONS":
+        return Response(status_code=200)
+    vulgo = (x_lead_vulgo or "").strip()
+    if not vulgo:
+        try:
+            body = await request.json()
+            vulgo = str(body.get("vulgo") or "").strip()
+        except Exception:
+            vulgo = ""
+    if not vulgo:
+        raise HTTPException(status_code=400, detail="Informe seu vulgo para solicitar o código.")
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    lead = get_or_create_lead(vulgo, DEFAULT_AVATAR_URI, ip=client_ip, user_agent=request.headers.get("User-Agent", ""))
+    if lead.get("permission_status") == "approved" and lead.get("access_code"):
+        return {"success": True, "already_approved": True, "lead": lead, "message": f"Seu acesso já está aprovado! Código: {lead['access_code']}"}
+    try:
+        create_admin_notification(
+            notif_type="NEW_LEAD_PERMISSION_REQUEST",
+            severity="info",
+            title="Solicitação de Código de Acesso",
+            message=f"O operador '{vulgo}' pediu aprovação e código de acesso.",
+            service="auth",
+        )
+    except Exception:
+        pass
+    log_system_event("LEAD_CODE_REQUESTED", f"Lead '{vulgo}' solicitou código de acesso", client_ip)
+    return {"success": True, "already_approved": False, "lead": lead, "message": "Solicitação enviada ao Admin Supremo!"}
+
 @app.api_route("/api/auth/login-by-code", methods=["POST", "OPTIONS"])
 async def login_by_access_code(payload: CodeLoginPayload, request: Request):
     if request.method == "OPTIONS":
@@ -484,7 +514,7 @@ def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optiona
     lead = get_lead_by_vulgo(x_lead_vulgo)
     if not lead:
         raise HTTPException(status_code=403, detail="Acesso pendente de aprovação pelo Admin Supremo.")
-    if lead.get("role") == "supreme_admin":
+    if lead.get("role") in ("supreme_admin", "admin_supremo"):
         return
     perm = lead.get("permission_status") or "pending"
     if perm == "rejected":
@@ -752,13 +782,15 @@ async def admin_login(payload: Optional[AdminLoginPayload] = None, request: Requ
         reset_admin_auth_failures(client_ip)
         # Se veio com header de vulgo de lead, promove este lead a Admin Supremo oficial
         lead_vulgo = request.headers.get("X-Lead-Vulgo") or ""
+        promoted_lead = None
         if lead_vulgo:
             promote_lead_to_supreme_admin(lead_vulgo)
+            promoted_lead = get_lead_by_vulgo(lead_vulgo)
             log_system_event("ADMIN_SUPREMO_CLAIMED", f"Operador '{lead_vulgo}' autenticado e definido como Admin Supremo", client_ip)
 
         token = generate_session_token(lead_vulgo or "ADMIN_SUPREMO", role="admin_supremo")
         log_system_event("ADMIN_LOGIN_SUCCESS", "Acesso ao Painel Supremo concedido", client_ip)
-        return {"success": True, "admin_token": token, "supreme_vulgo": lead_vulgo or "ADMIN_SUPREMO"}
+        return {"success": True, "admin_token": token, "supreme_vulgo": lead_vulgo or "ADMIN_SUPREMO", "lead": promoted_lead}
 
     record_admin_auth_failure(client_ip)
     log_system_event("ADMIN_LOGIN_FAIL", "Tentativa de acesso ao Painel Supremo com chave incorreta", client_ip)

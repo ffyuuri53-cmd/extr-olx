@@ -538,13 +538,28 @@ def delete_lead(lead_id: int):
     return True
 
 def promote_lead_to_supreme_admin(vulgo: str) -> bool:
-    """Consolida e define este lead como o Admin Supremo do sistema."""
+    """Consolida e define este lead como o Admin Supremo do sistema, com acesso aprovado."""
     if not vulgo:
         return False
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE leads SET role = 'lead' WHERE role = 'admin_supremo'")
-    cursor.execute("UPDATE leads SET role = 'admin_supremo' WHERE vulgo = ? COLLATE NOCASE", (vulgo.strip(),))
+    v_clean = vulgo.strip()
+    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+    row = cursor.fetchone()
+    if not row:
+        now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        code = generate_unique_access_code(cursor)
+        cursor.execute("""
+            INSERT INTO leads (vulgo, avatar, role, status, created_at, last_login, last_activity, current_action, current_tab, session_version, is_disconnected, ip_address, user_agent, total_queries, preferred_theme, bio, preferences_json, permission_status, access_code)
+            VALUES (?, ?, 'supreme_admin', 'active', ?, ?, ?, 'Admin Supremo Conectado', 'admin', 1, 0, '127.0.0.1', '', 0, 'dark', '', '{}', 'approved', ?)
+        """, (v_clean, DEFAULT_AVATAR_URI, now_str, now_str, now_str, code))
+    else:
+        existing_code = (row["access_code"] if "access_code" in row.keys() else "") or generate_unique_access_code(cursor)
+        cursor.execute("""
+            UPDATE leads
+            SET role = 'supreme_admin', permission_status = 'approved', access_code = ?, status = 'active'
+            WHERE vulgo = ? COLLATE NOCASE
+        """, (existing_code, v_clean))
     conn.commit()
     conn.close()
     return True

@@ -2428,9 +2428,13 @@
     }
 
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.currentLead && state.currentLead.vulgo) {
+        headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
+      }
       const res = await fetch('/api/admin/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ passkey: key })
       });
 
@@ -2442,10 +2446,21 @@
       state.adminToken = data.admin_token;
       sessionStorage.setItem('olx_admin_token', data.admin_token);
       sessionStorage.setItem('olx_gate_unlocked', '1');
+      if (data.lead) {
+        state.currentLead = data.lead;
+        safeSetLocalStorage('olx_lead_profile', data.lead);
+        updateLeadHeaderDisplay();
+      } else if (state.currentLead) {
+        state.currentLead.role = 'supreme_admin';
+        state.currentLead.permission_status = 'approved';
+        safeSetLocalStorage('olx_lead_profile', state.currentLead);
+        updateLeadHeaderDisplay();
+      }
       if (keyInput) keyInput.value = '';
       closeAdminAuthModal();
+      checkLeadPermissionGate(false);
       setAdminGateVisible(true, true);
-      CyberShield.showToast("Acesso ao Painel Admin Supremo Concedido!", "success");
+      CyberShield.showToast("Cargo Admin Supremo ativado! Acesso total liberado.", "success");
       switchTab('admin');
 
     } catch (e) {
@@ -3941,6 +3956,37 @@
       permGateRecheckBtn.addEventListener('click', async () => {
         await syncCurrentLeadFromServer();
         CyberShield.showToast('Status de permissão verificado.', 'info');
+      });
+    }
+    const permGateRequestBtn = document.getElementById('perm-gate-request-btn');
+    if (permGateRequestBtn) {
+      permGateRequestBtn.addEventListener('click', async () => {
+        if (!state.currentLead || !state.currentLead.vulgo) return;
+        permGateRequestBtn.disabled = true;
+        try {
+          const res = await fetch('/api/auth/request-code', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Lead-Vulgo': state.currentLead.vulgo
+            },
+            body: JSON.stringify({ vulgo: state.currentLead.vulgo })
+          });
+          const data = await res.json();
+          if (data.already_approved && data.lead) {
+            state.currentLead = data.lead;
+            safeSetLocalStorage('olx_lead_profile', data.lead);
+            updateLeadHeaderDisplay();
+            checkLeadPermissionGate(true);
+            CyberShield.showToast(data.message, 'success');
+          } else {
+            CyberShield.showToast(data.message || 'Pedido de código enviado ao Admin Supremo!', 'success');
+          }
+        } catch (_) {
+          CyberShield.showToast('Erro ao enviar pedido.', 'error');
+        } finally {
+          permGateRequestBtn.disabled = false;
+        }
       });
     }
     const copyMyCodeBtn = document.getElementById('btn-copy-my-access-code');
