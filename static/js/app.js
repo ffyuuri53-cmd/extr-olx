@@ -433,8 +433,9 @@
 
     const codeBox = document.getElementById('my-profile-code-box');
     const codeEl = document.getElementById('my-profile-access-code');
+    const isAdminUser = (state.currentLead.role === 'supreme_admin' || state.currentLead.role === 'admin_supremo');
     if (codeBox && codeEl) {
-      if (state.currentLead.access_code) {
+      if (state.currentLead.access_code && !isAdminUser) {
         codeEl.textContent = state.currentLead.access_code;
         codeBox.style.display = 'flex';
       } else {
@@ -2881,9 +2882,11 @@
       }[presence] || 'OFFLINE';
       const presenceClass = `presence-${presence}`;
       const roleVal = l.role || 'lead';
-      const perm = l.permission_status || 'pending';
-      const permLabel = perm === 'approved' ? 'APROVADO' : (perm === 'rejected' ? 'RECUSADO' : 'PENDENTE');
-      const codeStr = l.access_code || '';
+      const isSupAdmin = (roleVal === 'supreme_admin' || roleVal === 'admin_supremo');
+      const perm = isSupAdmin ? 'approved' : (l.permission_status || 'pending');
+      const permLabel = isSupAdmin ? 'CHAVE MESTRA' : (perm === 'approved' ? 'APROVADO' : (perm === 'rejected' ? 'RECUSADO' : 'PENDENTE'));
+      const codeStr = isSupAdmin ? '' : (l.access_code || '');
+      const safeVulgo = String(l.vulgo || '').replace(/'/g, "\\'");
       return `
         <tr>
           <td>
@@ -2901,7 +2904,7 @@
           <td>
             <div style="display:flex;flex-direction:column;gap:0.25rem;">
               <span class="perm-status-pill perm-${perm}">${permLabel}</span>
-              ${codeStr ? `<code class="perm-code-chip" title="Clique para copiar" onclick="navigator.clipboard && navigator.clipboard.writeText('${codeStr}');CyberShield.showToast('Código ${codeStr} copiado!','success');">${codeStr}</code>` : '<span class="text-xs text-muted">Sem código</span>'}
+              ${isSupAdmin ? '<span class="text-xs text-muted">Acesso Mestre</span>' : (codeStr ? `<code class="perm-code-chip" title="Clique para copiar" onclick="navigator.clipboard && navigator.clipboard.writeText('${codeStr}');CyberShield.showToast('Código ${codeStr} copiado!','success');">${codeStr}</code>` : '<span class="text-xs text-muted">Sem código</span>')}
             </div>
           </td>
           <td>${l.last_login}</td>
@@ -2912,25 +2915,29 @@
               <option value="lead" ${roleVal === 'lead' ? 'selected' : ''}>Lead</option>
               <option value="vip" ${roleVal === 'vip' ? 'selected' : ''}>VIP</option>
               <option value="moderator" ${roleVal === 'moderator' ? 'selected' : ''}>Moderador</option>
-              <option value="supreme_admin" ${roleVal === 'supreme_admin' ? 'selected' : ''}>Admin Supremo</option>
+              <option value="supreme_admin" ${isSupAdmin ? 'selected' : ''}>Admin Supremo</option>
             </select>
           </td>
           <td>
             <div class="table-actions-cell">
-              ${perm !== 'approved' ? `
-                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved')" title="Aceitar usuário e gerar código pessoal">
+              ${!isSupAdmin ? (perm !== 'approved' ? `
+                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved', '${safeVulgo}')" title="Aceitar usuário e gerar código pessoal">
                   Aceitar
                 </button>
               ` : `
-                <button class="btn-table-action" onclick="window.setLeadPermission(${l.id}, 'regenerate')" title="Gerar novo código pessoal">
+                <button class="btn-table-action" onclick="window.setLeadPermission(${l.id}, 'regenerate', '${safeVulgo}')" title="Gerar novo código pessoal">
                   Novo Cód.
                 </button>
-              `}
-              ${perm !== 'rejected' ? `
-                <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected')" title="Recusar acesso do usuário">
+              `) : ''}
+              ${!isSupAdmin && perm !== 'rejected' ? `
+                <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected', '${safeVulgo}')" title="Recusar acesso do usuário">
                   Recusar
                 </button>
               ` : ''}
+              <button class="btn-table-action btn-disconnect" title="Desconectar sessão ativa"
+                      onclick="window.disconnectLeadItem(${l.id})">
+                Desconectar
+              </button>
               <button class="btn-table-action ${isBlocked ? 'btn-unblock' : 'btn-block-toggle'}" 
                       onclick="window.toggleLeadStatus(${l.id})">
                 ${isBlocked ? 'Desbloquear' : 'Bloquear'}
@@ -2946,7 +2953,7 @@
     }).join('');
   }
 
-  window.setLeadPermission = async function(leadId, decision) {
+  window.setLeadPermission = async function(leadId, decision, vulgo = '') {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/leads/${leadId}/permission`, {
@@ -2955,17 +2962,21 @@
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${state.adminToken}`
         },
-        body: JSON.stringify({ decision })
+        body: JSON.stringify({ decision, vulgo })
       });
       const data = await res.json();
       if (res.ok && data.success) {
         const l = data.lead || {};
         if (decision === 'approved' || decision === 'regenerate') {
-          CyberShield.showToast(`Acesso aprovado! Código: ${l.access_code || ''}`, 'success');
+          CyberShield.showToast(`Acesso aprovado para ${l.vulgo || vulgo}! Código: ${l.access_code || ''}`, 'success');
         } else {
-          CyberShield.showToast(`Acesso recusado para ${l.vulgo || 'usuário'}.`, 'info');
+          CyberShield.showToast(`Acesso recusado para ${l.vulgo || vulgo || 'usuário'}.`, 'info');
         }
-        loadAdminData();
+        if (Array.isArray(data.leads)) {
+          renderAdminLeads(data.leads);
+        } else {
+          loadAdminData();
+        }
       } else {
         CyberShield.showToast(data.detail || 'Erro ao atualizar permissão.', 'error');
       }

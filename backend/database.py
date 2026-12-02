@@ -1359,16 +1359,27 @@ def reset_system_all_data() -> dict:
         conn.close()
 
 
-def set_lead_permission(lead_id: int, decision: str) -> Optional[dict]:
-    """Aprova, recusa ou regenera o código de acesso pessoal de um lead."""
+def set_lead_permission(lead_id: int, decision: str, vulgo: str = "") -> Optional[dict]:
+    """Aprova, recusa ou regenera o código de acesso pessoal de um lead específico."""
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
-    row = cursor.fetchone()
+    v_clean = (vulgo or "").strip()
+    row = None
+    if v_clean:
+        cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+        row = cursor.fetchone()
+    if not row:
+        cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
+        row = cursor.fetchone()
+    if not row and v_clean:
+        conn.close()
+        created = get_or_create_lead(v_clean, DEFAULT_AVATAR_URI)
+        return set_lead_permission(created["id"], decision, vulgo=v_clean)
     if not row:
         conn.close()
         return None
 
+    target_id = row["id"]
     dec = (decision or "").strip().lower()
     existing_code = (row["access_code"] if "access_code" in row.keys() else "") or ""
 
@@ -1378,26 +1389,26 @@ def set_lead_permission(lead_id: int, decision: str) -> Optional[dict]:
             UPDATE leads
             SET permission_status = 'approved', access_code = ?, status = 'active'
             WHERE id = ?
-        """, (code, lead_id))
+        """, (code, target_id))
     elif dec == "regenerate":
         code = generate_unique_access_code(cursor)
         cursor.execute("""
             UPDATE leads
             SET permission_status = 'approved', access_code = ?, status = 'active'
             WHERE id = ?
-        """, (code, lead_id))
+        """, (code, target_id))
     elif dec == "rejected":
         cursor.execute("""
             UPDATE leads
             SET permission_status = 'rejected', access_code = ''
             WHERE id = ?
-        """, (lead_id,))
+        """, (target_id,))
     else:
         conn.close()
         return dict(row)
 
     conn.commit()
-    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
+    cursor.execute("SELECT * FROM leads WHERE id = ?", (target_id,))
     updated = dict(cursor.fetchone())
     conn.close()
     return updated

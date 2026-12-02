@@ -146,6 +146,7 @@ class AdminGatePayload(BaseModel):
 
 class LeadPermissionPayload(BaseModel):
     decision: str
+    vulgo: Optional[str] = ""
 
 class CodeLoginPayload(BaseModel):
     access_code: str
@@ -1519,11 +1520,11 @@ async def admin_set_lead_permission(
     payload: LeadPermissionPayload,
     auth: bool = Depends(verify_admin_auth),
 ):
-    result = set_lead_permission(lead_id, payload.decision)
+    result = set_lead_permission(lead_id, payload.decision, vulgo=payload.vulgo or "")
     if not result:
         raise HTTPException(status_code=404, detail="Lead não encontrado.")
     log_system_event("LEAD_PERMISSION_UPDATED", f"Lead '{result.get('vulgo')}' → permissão '{result.get('permission_status')}'")
-    return {"success": True, "lead": result}
+    return {"success": True, "lead": result, "leads": list_leads()}
 
 # ==========================================================
 # MENSAGENS BROADCAST DO ADMIN SUPREMO PARA LEADS
