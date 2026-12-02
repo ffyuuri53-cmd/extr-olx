@@ -466,11 +466,11 @@
     const titleEl = document.getElementById('perm-gate-title');
     const descEl = document.getElementById('perm-gate-desc');
     if (perm === 'rejected') {
-      if (titleEl) titleEl.textContent = 'Acesso Recusado pelo Administrador';
-      if (descEl) descEl.textContent = 'Sua solicitação de acesso foi recusada pelo Admin Supremo. Caso possua um código pessoal válido, insira abaixo.';
+      if (titleEl) titleEl.textContent = 'Acesso Recusado';
+      if (descEl) descEl.textContent = `Acesso não autorizado para "${state.currentLead.vulgo}". Se possuir um código válido, insira abaixo.`;
     } else {
-      if (titleEl) titleEl.textContent = 'Acesso Pendente de Aprovação';
-      if (descEl) descEl.textContent = `Operador "${state.currentLead.vulgo}", aguarde a aprovação do Admin Supremo. Assim que aceito, o sistema liberará automaticamente e gerará seu código pessoal.`;
+      if (titleEl) titleEl.textContent = 'Liberação Necessária';
+      if (descEl) descEl.textContent = `Olá, ${state.currentLead.vulgo}. Solicite sua liberação abaixo — após aprovado, seu acesso abre automaticamente com um código exclusivo.`;
     }
 
     gateModal.classList.remove('hidden');
