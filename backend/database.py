@@ -1,11 +1,121 @@
 import sqlite3
 import datetime
 import os
+import json
 import secrets
 import hmac
 import hashlib
+import requests
 from typing import Optional
 from .config import DB_PATH, DEFAULT_AVATAR_URI, ADMIN_SECRET_KEY
+
+
+def _get_upstash_creds():
+    url = (os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL") or "").strip().rstrip("/")
+    tok = (os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN") or "").strip()
+    return (url, tok) if (url and tok) else (None, None)
+
+
+def _upstash_cmd(*args):
+    url, tok = _get_upstash_creds()
+    if not url:
+        return None
+    try:
+        r = requests.post(url, headers={"Authorization": f"Bearer {tok}"}, json=list(args), timeout=2.5)
+        if r.status_code == 200:
+            return r.json().get("result")
+    except Exception:
+        pass
+    return None
+
+
+def _kv_push_lead(lead: dict):
+    if not lead or not lead.get("vulgo"):
+        return
+    url, _ = _get_upstash_creds()
+    if not url:
+        return
+    payload = {k: lead.get(k) for k in (
+        "vulgo", "avatar", "role", "status", "created_at", "last_login",
+        "last_activity", "current_action", "current_tab", "ip_address",
+        "total_queries", "preferred_theme", "bio", "permission_status", "access_code"
+    )}
+    _upstash_cmd("HSET", "nexus:leads", lead["vulgo"].strip().lower(), json.dumps(payload, ensure_ascii=False))
+
+
+def _kv_delete_lead(vulgo: str):
+    if not vulgo:
+        return
+    url, _ = _get_upstash_creds()
+    if not url:
+        return
+    _upstash_cmd("HDEL", "nexus:leads", vulgo.strip().lower())
+
+
+def _kv_upsert_into_sqlite(data: dict):
+    if not data or not data.get("vulgo"):
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    v = data["vulgo"].strip()
+    now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    cursor.execute("SELECT id FROM leads WHERE vulgo = ? COLLATE NOCASE", (v,))
+    row = cursor.fetchone()
+    if row:
+        cursor.execute("""
+            UPDATE leads
+            SET avatar = CASE WHEN ? != '' THEN ? ELSE avatar END,
+                role = COALESCE(?, role),
+                status = COALESCE(?, status),
+                last_login = COALESCE(?, last_login),
+                last_activity = COALESCE(?, last_activity),
+                ip_address = COALESCE(?, ip_address),
+                permission_status = COALESCE(?, permission_status),
+                access_code = COALESCE(?, access_code)
+            WHERE id = ?
+        """, (
+            data.get("avatar") or "", data.get("avatar") or "",
+            data.get("role"), data.get("status"), data.get("last_login"),
+            data.get("last_activity"), data.get("ip_address"),
+            data.get("permission_status"), data.get("access_code"), row["id"]
+        ))
+    else:
+        cursor.execute("""
+            INSERT INTO leads (vulgo, avatar, role, status, created_at, last_login, last_activity, current_action, current_tab, session_version, is_disconnected, ip_address, user_agent, total_queries, preferred_theme, bio, preferences_json, permission_status, access_code)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, '', ?, ?, ?, '{}', ?, ?)
+        """, (
+            v, data.get("avatar") or DEFAULT_AVATAR_URI, data.get("role") or "lead",
+            data.get("status") or "active", data.get("created_at") or now_str,
+            data.get("last_login") or now_str, data.get("last_activity") or now_str,
+            data.get("current_action") or "Conectado", data.get("current_tab") or "consultador",
+            data.get("ip_address") or "127.0.0.1", int(data.get("total_queries") or 0),
+            data.get("preferred_theme") or "dark", data.get("bio") or "",
+            data.get("permission_status") or "pending", data.get("access_code") or ""
+        ))
+    conn.commit()
+    conn.close()
+
+
+def _kv_pull_lead(vulgo: str):
+    if not vulgo:
+        return
+    raw = _upstash_cmd("HGET", "nexus:leads", vulgo.strip().lower())
+    if raw:
+        try:
+            _kv_upsert_into_sqlite(json.loads(raw))
+        except Exception:
+            pass
+
+
+def _kv_pull_all_leads():
+    res = _upstash_cmd("HGETALL", "nexus:leads")
+    if not isinstance(res, list):
+        return
+    for i in range(0, len(res) - 1, 2):
+        try:
+            _kv_upsert_into_sqlite(json.loads(res[i + 1]))
+        except Exception:
+            pass
 
 
 def get_connection():
@@ -307,6 +417,7 @@ def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agen
         lead["recognized"] = False
 
     conn.close()
+    _kv_push_lead(lead)
     return lead
 
 def update_lead_profile(old_vulgo: str, new_vulgo: str, avatar: str = "", ip: str = "127.0.0.1", user_agent: str = "", preferred_theme: str = "", bio: Optional[str] = None, preferences_json: Optional[str] = None):
@@ -398,9 +509,11 @@ def update_lead_preferences(vulgo: str, preferred_theme: Optional[str] = None, b
     cursor.execute("SELECT * FROM leads WHERE id = ?", (row["id"],))
     lead = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(lead)
     return lead
 
 def get_lead_by_vulgo(vulgo: str):
+    _kv_pull_lead(vulgo)
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (vulgo.strip(),))
@@ -417,6 +530,7 @@ def _parse_br_dt(dt_str: str) -> Optional[datetime.datetime]:
         return None
 
 def list_leads():
+    _kv_pull_all_leads()
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM leads ORDER BY id DESC")
@@ -541,9 +655,14 @@ def toggle_lead_block(lead_id: int):
 def delete_lead(lead_id: int):
     conn = get_connection()
     cursor = conn.cursor()
+    cursor.execute("SELECT vulgo FROM leads WHERE id = ?", (lead_id,))
+    row = cursor.fetchone()
+    v = row["vulgo"] if row else ""
     cursor.execute("DELETE FROM leads WHERE id = ?", (lead_id,))
     conn.commit()
     conn.close()
+    if v:
+        _kv_delete_lead(v)
     return True
 
 def promote_lead_to_supreme_admin(vulgo: str) -> bool:
@@ -570,7 +689,11 @@ def promote_lead_to_supreme_admin(vulgo: str) -> bool:
             WHERE vulgo = ? COLLATE NOCASE
         """, (existing_code, v_clean))
     conn.commit()
+    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+    promoted_row = cursor.fetchone()
     conn.close()
+    if promoted_row:
+        _kv_push_lead(dict(promoted_row))
     return True
 
 def is_lead_blocked(vulgo: str) -> bool:
@@ -636,7 +759,11 @@ def delete_puxada(puxada_id: int):
     cursor = conn.cursor()
     cursor.execute("DELETE FROM puxadas WHERE id = ?", (puxada_id,))
     conn.commit()
+    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+    promoted_row = cursor.fetchone()
     conn.close()
+    if promoted_row:
+        _kv_push_lead(dict(promoted_row))
     return True
 
 def clear_all_puxadas():
@@ -646,7 +773,11 @@ def clear_all_puxadas():
     cursor.execute("DELETE FROM puxadas")
     cursor.execute("UPDATE leads SET total_queries = 0")
     conn.commit()
+    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+    promoted_row = cursor.fetchone()
     conn.close()
+    if promoted_row:
+        _kv_push_lead(dict(promoted_row))
     return True
 
 def get_filter_stats():
@@ -1423,6 +1554,7 @@ def set_lead_permission(lead_id: int, decision: str, vulgo: str = "") -> Optiona
     cursor.execute("SELECT * FROM leads WHERE id = ?", (target_id,))
     updated = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(updated)
     return updated
 
 
