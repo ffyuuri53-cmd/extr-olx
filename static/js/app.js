@@ -3234,6 +3234,14 @@
         headers: { 'Authorization': `Bearer ${state.adminToken}` }
       });
       if (res.ok) {
+        const delData = await res.json().catch(() => ({}));
+        if (Array.isArray(delData.tokens)) {
+          try {
+            localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(delData.tokens.map(t => ({
+              token: t.token, service: t.service, role: t.role, priority: t.priority
+            }))));
+          } catch (_) {}
+        }
         CyberShield.showToast("Chave removida do pool.", "info");
         loadAdminData();
       }
@@ -3995,7 +4003,11 @@
           });
           const data = await res.json();
           if (res.ok && data.success) {
-            CyberShield.showToast(`Chave ${serviceVal.toUpperCase()} adicionada com sucesso!`, "success");
+            const valOk = !data.validation || data.validation.success !== false;
+            CyberShield.showToast(
+              data.message || `Chave ${serviceVal.toUpperCase()} adicionada com sucesso!`,
+              valOk ? "success" : "warning"
+            );
             addTokenInput.value = '';
             if (Array.isArray(data.tokens)) {
               try {

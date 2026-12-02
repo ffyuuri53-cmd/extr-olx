@@ -801,7 +801,8 @@ async def admin_add_token(payload: ApiTokenPayload, auth: bool = Depends(verify_
     if not success:
         raise HTTPException(status_code=400, detail="Token já existente no pool.")
 
-    # Auditoria e validação imediata em segundo plano/sincrona para precisão máxima
+    # Audita e valida imediatamente para precisão máxima de créditos e status
+    insp = {}
     try:
         insp = deep_inspect_token(tok, service=service)
         update_token_credits(
@@ -815,7 +816,12 @@ async def admin_add_token(payload: ApiTokenPayload, auth: bool = Depends(verify_
         pass
 
     log_system_event("API_TOKEN_ADDED", f"Nova chave {service.upper()} ({role.upper()}) adicionada ({tok[:8]}...)")
-    return {"success": True, "tokens": list_api_tokens()}
+    return {
+        "success": True,
+        "validation": insp,
+        "message": insp.get("message") or f"Chave {service.upper()} adicionada e validada!",
+        "tokens": list_api_tokens()
+    }
 
 @app.post("/api/admin/tokens/bulk")
 async def admin_add_tokens_bulk(payload: ApiTokenBulkPayload, auth: bool = Depends(verify_admin_auth)):
@@ -870,38 +876,60 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
 
     # 1. Chave ScraperAPI
     if service == "scraperapi" or (len(tok) == 32 and not tok.startswith("AIza")):
-        # Camada A: Consulta direta à API de Conta oficial
+        acc_info = None
+        # Camada A: Consulta direta à API de Conta oficial (/account)
         try:
             acc_resp = requests.get(
                 "https://api.scraperapi.com/account",
                 params={"api_key": tok},
-                timeout=6
+                timeout=8
             )
-            lat_ms = int((time.time() - start_t) * 1000)
+            lat_acc = int((time.time() - start_t) * 1000)
             if acc_resp.status_code == 200:
-                acc_data = acc_resp.json()
-                rem = acc_data.get("remainingCredits")
+                acc_data = acc_resp.json() or {}
                 limit = acc_data.get("requestLimit")
                 used = acc_data.get("requestCount")
-                plan = acc_data.get("plan", "ScraperAPI")
+                rem = acc_data.get("remainingCredits")
+                if rem is None and limit is not None and used is not None:
+                    try:
+                        rem = max(0, int(limit) - int(used))
+                    except Exception:
+                        rem = None
+                plan = acc_data.get("plan") or "ScraperAPI"
                 conc = acc_data.get("concurrencyLimit", 5)
-
-                if rem is not None:
-                    rem_val = int(rem)
-                    st = "ready" if rem_val > 0 else "exhausted"
-                    det = f"Plano {plan} | {used}/{limit} reqs | {conc} conc | Latência: {lat_ms}ms"
-                    return {
-                        "success": rem_val > 0,
-                        "remaining_credits": rem_val,
-                        "total_credits": limit or -1,
-                        "status": st,
-                        "details": det,
-                        "message": f"Token auditado: {rem_val:,} créditos disponíveis ({plan})."
-                    }
+                acc_info = {
+                    "rem": int(rem) if rem is not None else None,
+                    "limit": int(limit) if limit is not None else -1,
+                    "used": int(used) if used is not None else 0,
+                    "plan": plan,
+                    "conc": conc,
+                    "lat_ms": lat_acc
+                }
+            elif acc_resp.status_code in [401, 403]:
+                return {
+                    "success": False,
+                    "remaining_credits": 0,
+                    "total_credits": 0,
+                    "status": "invalid",
+                    "details": f"Chave Inválida na ScraperAPI (HTTP {acc_resp.status_code} | {lat_acc}ms)",
+                    "message": "Chave rejeitada pela ScraperAPI (/account)."
+                }
         except Exception:
             pass
 
-        # Camada B: Sonda de Rede ao vivo com extração profunda de cabeçalhos
+        # Se /account confirmou saldo zerado, retorna esgotada sem gastar chamada de probe
+        if acc_info and acc_info["rem"] is not None and acc_info["rem"] <= 0:
+            det = f"Plano {acc_info['plan']} | {acc_info['used']}/{acc_info['limit']} reqs | Sem créditos"
+            return {
+                "success": False,
+                "remaining_credits": 0,
+                "total_credits": acc_info["limit"],
+                "status": "exhausted",
+                "details": det,
+                "message": f"Chave sem créditos disponíveis ({acc_info['used']}/{acc_info['limit']} usados)."
+            }
+
+        # Camada B: Probe real ao vivo para validar funcionamento no gateway da ScraperAPI
         try:
             probe_start = time.time()
             probe_resp = requests.get(
@@ -911,25 +939,30 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
             )
             lat_ms = int((time.time() - probe_start) * 1000)
 
-            # Cabeçalhos retornados pela ScraperAPI
             rem_h = probe_resp.headers.get("sa-credits-remaining") or probe_resp.headers.get("x-credits-remaining")
-            conc_h = probe_resp.headers.get("sa-concurrency-limit") or "?"
+            conc_h = probe_resp.headers.get("sa-concurrency-limit") or (acc_info["conc"] if acc_info else "?")
 
             if probe_resp.status_code == 200:
-                if rem_h is not None and str(rem_h).strip().isdigit():
+                rem_val = -1
+                if acc_info and acc_info["rem"] is not None:
+                    rem_val = acc_info["rem"]
+                elif rem_h is not None and str(rem_h).strip().isdigit():
                     rem_val = int(str(rem_h).strip())
-                    st = "ready" if rem_val > 0 else "exhausted"
-                    det = f"Ativo (probe) | Créditos: {rem_val} | Concorrência: {conc_h} | Latência: {lat_ms}ms"
-                    msg = f"Token ativo. Créditos reportados: {rem_val}."
+
+                limit_val = acc_info["limit"] if acc_info else -1
+                st = "ready" if (rem_val > 0 or rem_val == -1) else "exhausted"
+                if acc_info:
+                    det = f"Validada 100% ({acc_info['plan']}) | {acc_info['used']}/{acc_info['limit']} reqs | {conc_h} conc | {lat_ms}ms"
+                elif rem_val >= 0:
+                    det = f"Validada 100% (probe) | Créditos: {rem_val} | {conc_h} conc | {lat_ms}ms"
                 else:
-                    rem_val = -1
-                    st = "ready"
-                    det = f"Ativo (probe) | Créditos: não reportados pela API | Concorrência: {conc_h} | Latência: {lat_ms}ms"
-                    msg = "Token ativo, porém a API não reportou saldo de créditos neste probe."
+                    det = f"Validada 100% (probe) | Ativa | {conc_h} conc | {lat_ms}ms"
+
+                msg = f"Chave ScraperAPI validada 100% ({rem_val:,} créditos disponíveis)." if rem_val >= 0 else "Chave ScraperAPI validada 100% e pronta para buscas!"
                 return {
                     "success": True,
                     "remaining_credits": rem_val,
-                    "total_credits": -1,
+                    "total_credits": limit_val,
                     "status": st,
                     "details": det,
                     "message": msg
@@ -947,12 +980,21 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
                 return {
                     "success": False,
                     "remaining_credits": 0,
-                    "total_credits": -1,
+                    "total_credits": acc_info["limit"] if acc_info else -1,
                     "status": "exhausted",
                     "details": f"Saldo Zerado / Quota Esgotada (HTTP {probe_resp.status_code} | {lat_ms}ms)",
                     "message": "Chave sem créditos ou limite de requisições excedido."
                 }
             else:
+                if acc_info and acc_info["rem"] is not None and acc_info["rem"] > 0:
+                    return {
+                        "success": True,
+                        "remaining_credits": acc_info["rem"],
+                        "total_credits": acc_info["limit"],
+                        "status": "ready",
+                        "details": f"Conta ativa ({acc_info['plan']}) | {acc_info['used']}/{acc_info['limit']} reqs | Probe HTTP {probe_resp.status_code}",
+                        "message": f"Conta validada: {acc_info['rem']:,} créditos disponíveis."
+                    }
                 return {
                     "success": False,
                     "remaining_credits": -1,
@@ -961,6 +1003,15 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
                     "message": f"Erro do gateway remoto ({probe_resp.status_code})."
                 }
         except Exception as e:
+            if acc_info and acc_info["rem"] is not None and acc_info["rem"] > 0:
+                return {
+                    "success": True,
+                    "remaining_credits": acc_info["rem"],
+                    "total_credits": acc_info["limit"],
+                    "status": "ready",
+                    "details": f"Conta ativa ({acc_info['plan']}) | {acc_info['used']}/{acc_info['limit']} reqs",
+                    "message": f"Conta validada: {acc_info['rem']:,} créditos disponíveis."
+                }
             return {
                 "success": False,
                 "remaining_credits": -1,
@@ -1167,7 +1218,7 @@ async def admin_system_reset(payload: SystemResetPayload, request: Request, auth
 async def admin_delete_token(token_id: int, auth: bool = Depends(verify_admin_auth)):
     delete_api_token(token_id)
     log_system_event("API_TOKEN_DELETED", f"Chave de API ID {token_id} removida do pool")
-    return {"success": True}
+    return {"success": True, "tokens": list_api_tokens()}
 
 @app.post("/api/admin/tokens/{token_id}/toggle")
 async def admin_toggle_token(token_id: int, auth: bool = Depends(verify_admin_auth)):
