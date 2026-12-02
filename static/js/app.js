@@ -950,14 +950,10 @@
                     <span>E-mail: <strong>${a.contact.email}</strong></span>
                   </a>
                 ` : `
-                  <button type="button" class="ad-btn-wpp ad-btn-wpp-probe" data-probe-url="${a.url}" data-ad-title="${String(a.title || '').replace(/"/g, '&quot;')}" data-ad-price="${priceFmt}" data-ad-seller="${String(a.seller_name || '').replace(/"/g, '&quot;')}" title="Extrair WhatsApp do vendedor via ScraperAPI e chamar agora">
+                  <button type="button" class="ad-btn-wpp ad-btn-wpp-probe" data-probe-url="${a.url}" data-ad-title="${String(a.title || '').replace(/"/g, '&quot;')}" data-ad-price="${priceFmt}" data-ad-seller="${String(a.seller_name || '').replace(/"/g, '&quot;')}" title="Extrair WhatsApp ou e-mail do vendedor via ScraperAPI">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
                     <span>Chamar já no WhatsApp</span>
                   </button>
-                  <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp-missing" title="Abrir chat direto na plataforma da OLX">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    <span>Chat OLX</span>
-                  </a>
                 `)}
               </div>
             </div>
@@ -1015,9 +1011,8 @@
             CyberShield.showToast(`E-mail localizado: ${c.email}`, 'info');
             window.location.href = `mailto:${c.email}?subject=${encodeURIComponent('Interesse no anúncio: ' + title)}`;
           } else {
-            if (spanEl) spanEl.textContent = 'Chat OLX (Sem nº público)';
-            CyberShield.showToast('Vendedor ocultou o número na OLX. Abrindo chat oficial.', 'info');
-            window.open(url, '_blank', 'noopener,noreferrer');
+            btn.remove();
+            CyberShield.showToast('Este anúncio não possui WhatsApp ou e-mail público.', 'info');
           }
         } catch (err) {
           if (spanEl) spanEl.textContent = origText;
