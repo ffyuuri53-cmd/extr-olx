@@ -827,11 +827,20 @@ def _extract_ad_page_details(ad_html: str) -> dict:
     if m_ads:
         active_ads_180d = int(m_ads.group(1))
 
+    # Extração de links diretos de WhatsApp, telefone e e-mail no HTML do anúncio
+    contact_links = []
+    for a_tag in ad_soup.find_all("a", href=True):
+        href = str(a_tag.get("href") or "").strip()
+        href_low = href.lower()
+        if any(k in href_low for k in ("wa.me/", "api.whatsapp.com/", "whatsapp.com/send", "mailto:", "tel:")):
+            contact_links.append(href)
+
     return {
         "soup": ad_soup,
         "product_data": product_data,
         "breadcrumbs": breadcrumbs,
         "description": desc_clean,
+        "contact_links": contact_links,
         "datalayer": dl,
         "ad_detail": ad_detail,
         "detail": detail_obj,
@@ -1209,7 +1218,7 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
 
     def _enrich_ad_item(ad_item, check_seller_filters: bool = False):
         try:
-            ad_html = fetch_olx_html(ad_item["url"])
+            ad_html = fetch_olx_html(ad_item["url"], prefer_engine=primary_engine)
             details = _extract_ad_page_details(ad_html)
             desc_clean = details.get("description") or ""
             ad_detail = details.get("ad_detail") or {}
@@ -1225,6 +1234,7 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
             extra_contact_chunks = [
                 str(ad_item.get("title", "")),
                 str(desc_clean),
+                " ".join(details.get("contact_links") or []),
                 str(ad_detail.get("phone") or ""),
                 str(ad_detail.get("sellerPhone") or ""),
                 str(ad_detail.get("email") or ""),
@@ -1251,19 +1261,38 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
             pass
         return ad_item
 
-    # Enriquecimento paralelo unificado
-    if (fetch_full_descriptions or only_new_sellers) and all_ads:
-        limit_count = 12 if is_serverless else 20
-        target_sub_ads = all_ads[:limit_count]
-        with ThreadPoolExecutor(max_workers=8) as executor:
-            list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=only_new_sellers), target_sub_ads))
+    # Pré-detecção instantânea de contato já visível no título/snippet antes de abrir páginas
+    for a in all_ads:
+        if not (a.get("contact") and a["contact"].get("has_contact")):
+            quick_c = extract_phone_and_whatsapp(f"{a.get('title', '')}\n{a.get('description', '')}")
+            if quick_c and (quick_c.get("has_phone") or quick_c.get("has_email") or quick_c.get("has_contact")):
+                a["contact"] = quick_c
 
-    if only_with_contact and all_ads:
-        unenriched = [a for a in all_ads if not a.get("description") and not a.get("_discard")]
-        if unenriched:
-            sample_to_check = unenriched[:12 if is_serverless else 20]
-            with ThreadPoolExecutor(max_workers=8) as executor:
-                list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=False), sample_to_check))
+    # Enriquecimento paralelo inteligente em ondas (garante extração real de WhatsApp/e-mail via ScraperAPI)
+    if (fetch_full_descriptions or only_new_sellers or only_with_contact) and all_ads:
+        max_enrich = 36 if is_serverless else 60
+        target_contacts_goal = 12 if is_serverless else 20
+        wave_size = 12
+        enrich_start = time.time()
+        candidates = [a for a in all_ads if not a.get("_discard")]
+        enriched_idx = 0
+
+        while enriched_idx < min(len(candidates), max_enrich):
+            if is_serverless and (time.time() - enrich_start) > 32.0:
+                break
+            wave = candidates[enriched_idx:enriched_idx + wave_size]
+            enriched_idx += wave_size
+            with ThreadPoolExecutor(max_workers=10) as executor:
+                list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=only_new_sellers), wave))
+            if only_with_contact:
+                found_contacts = sum(
+                    1 for a in all_ads
+                    if not a.get("_discard") and (a.get("contact") or {}).get("has_contact")
+                )
+                if found_contacts >= target_contacts_goal:
+                    break
+            elif not only_new_sellers and enriched_idx >= (12 if is_serverless else 20):
+                break
 
     if only_new_sellers:
         all_ads = [a for a in all_ads if not a.get("_discard")]

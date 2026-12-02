@@ -494,7 +494,7 @@
           pages: pagesNum,
           fetch_full_descriptions: !!fetchFullDescriptions,
           only_new_sellers: !!onlyNewSellers,
-          only_with_contact: false,
+          only_with_contact: !!fetchFullDescriptions,
           max_seller_ads_180d: parseInt(maxSellerAds180d) || 3
         })
       });
