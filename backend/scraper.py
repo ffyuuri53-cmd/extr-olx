@@ -1218,7 +1218,8 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
 
     def _enrich_ad_item(ad_item, check_seller_filters: bool = False):
         try:
-            ad_html = fetch_olx_html(ad_item["url"], prefer_engine=primary_engine)
+            enrich_engine = "scraperapi" if ("scraperapi" in engines_used or primary_engine == "scraperapi") else primary_engine
+            ad_html = fetch_olx_html(ad_item["url"], prefer_engine=enrich_engine)
             details = _extract_ad_page_details(ad_html)
             desc_clean = details.get("description") or ""
             ad_detail = details.get("ad_detail") or {}
@@ -1270,19 +1271,19 @@ def search_olx_advanced(keyword: str = "", state_uf: str = "BR", category_id: st
 
     # Enriquecimento paralelo inteligente em ondas (garante extração real de WhatsApp/e-mail via ScraperAPI)
     if (fetch_full_descriptions or only_new_sellers or only_with_contact) and all_ads:
-        max_enrich = 36 if is_serverless else 60
-        target_contacts_goal = 12 if is_serverless else 20
+        max_enrich = 48 if is_serverless else 60
+        target_contacts_goal = 15 if is_serverless else 20
         wave_size = 12
         enrich_start = time.time()
         candidates = [a for a in all_ads if not a.get("_discard")]
         enriched_idx = 0
 
         while enriched_idx < min(len(candidates), max_enrich):
-            if is_serverless and (time.time() - enrich_start) > 32.0:
+            if is_serverless and (time.time() - enrich_start) > 35.0:
                 break
             wave = candidates[enriched_idx:enriched_idx + wave_size]
             enriched_idx += wave_size
-            with ThreadPoolExecutor(max_workers=10) as executor:
+            with ThreadPoolExecutor(max_workers=12) as executor:
                 list(executor.map(lambda item: _enrich_ad_item(item, check_seller_filters=only_new_sellers), wave))
             if only_with_contact:
                 found_contacts = sum(

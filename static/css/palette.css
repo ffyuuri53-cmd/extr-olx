@@ -920,23 +920,75 @@ select option:hover {
 
 /* ---------- Banner Diagnóstico & Toasts na Paleta Oficial ---------- */
 .search-diagnosis-banner,
-.search-diagnosis-banner.diag-ok,
-.search-diagnosis-banner.diag-info,
-.search-diagnosis-banner.diag-warn {
+.search-diagnosis-banner[class*="diag-"] {
   background: var(--charcoal) !important;
   border: 1px solid var(--volt-lime-border) !important;
   color: var(--neutral-white) !important;
 }
 
-.diag-icon-wrap {
+.diag-icon-wrap,
+.search-diagnosis-banner[class*="diag-"] .diag-icon-wrap {
   background: var(--volt-lime-soft) !important;
   color: var(--volt-lime) !important;
+}
+
+.diag-icon-wrap svg {
+  stroke: var(--volt-lime) !important;
 }
 
 .diag-badge {
   background: var(--surface-dark) !important;
   border: 1px solid var(--border-subtle) !important;
   color: var(--neutral-light) !important;
+}
+
+/* ---------- Barra IA Cognitiva Detectou ---------- */
+.ai-category-detector-bar {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  border-radius: 10px !important;
+  padding: 0.55rem 0.9rem !important;
+}
+
+.ai-sparkle-icon {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+  box-shadow: none !important;
+}
+
+.ai-detector-cat-name {
+  color: var(--volt-lime) !important;
+}
+
+.ai-detector-undo-btn {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.ai-detector-undo-btn:hover {
+  border-color: var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+/* ---------- Aba Meu Perfil & Card do Usuário ---------- */
+.profile-hero-card,
+.profile-section-card {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.profile-role-pill {
+  background: var(--volt-lime-soft) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
+}
+
+.presence-pill.presence-online {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--volt-lime) !important;
 }
 
 .cyber-toast,
@@ -1045,14 +1097,17 @@ select option:hover {
 }
 
 .profile-access-code-box {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 1rem;
+  width: fit-content;
+  min-width: 280px;
+  max-width: 100%;
   background: var(--surface-dark);
   border: 1px solid var(--volt-lime-border);
   border-radius: 10px;
-  padding: 0.65rem 0.85rem;
+  padding: 0.55rem 0.85rem;
   margin: 0.75rem 0;
 }
 
