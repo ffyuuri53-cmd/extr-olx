@@ -20,7 +20,7 @@
   <!-- Estilos Personalizados & Design System Modular -->
   <link rel="stylesheet" href="/static/css/style.css?v=3.3">
   <link rel="stylesheet" href="/static/css/animations.css?v=3.3">
-  <link rel="stylesheet" href="/static/css/palette.css?v=5.3">
+  <link rel="stylesheet" href="/static/css/palette.css?v=5.5">
 </head>
 <body>
 
@@ -938,6 +938,10 @@
           <div class="section-title mb-4 flex-between-wrap">
             <span>Contas de Leads & Controle de Permissões</span>
             <div class="admin-perm-toolbar">
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                <input type="text" id="admin-manual-code-vulgo" class="cyber-input" style="width:170px;padding:0.4rem 0.7rem;font-size:0.78rem;" placeholder="Nome do lead..." aria-label="Nome do lead para gerar código">
+                <button type="button" id="admin-manual-code-btn" class="cyber-btn-primary" style="padding:0.42rem 0.75rem;font-size:0.76rem;white-space:nowrap;">Gerar Cód. 6 Dígitos</button>
+              </div>
               <span class="engine-badge" id="admin-perm-counts">0 pendentes • 0 aprovados</span>
               <button type="button" id="admin-toggle-approval-btn" class="cyber-btn-secondary" style="padding:0.45rem 0.85rem;font-size:0.78rem;">
                 Exigir Permissão: ATIVO
@@ -1307,7 +1311,7 @@
 
       <div class="filter-group mb-5">
         <label class="filter-label filter-label-lead" for="profile-vulgo-input">SEU VULGO (CODINOME DE ACESSO)</label>
-        <input type="text" id="profile-vulgo-input" class="cyber-input pl-4" placeholder="NG7K" autocomplete="off" spellcheck="false">
+        <input type="text" id="profile-vulgo-input" class="cyber-input pl-4" placeholder="Ex: João Silva" autocomplete="off" spellcheck="false">
       </div>
 
       <div class="filter-label filter-label-lead">ESCOLHA UM AVATAR CYBERPUNK</div>
@@ -1573,6 +1577,6 @@
   <script src="/static/js/dropdown.js?v=3.7"></script>
   <script src="/static/js/three-bg.js?v=3.5"></script>
   <script src="/static/js/scanner3d.js?v=3.2"></script>
-  <script src="/static/js/app.js?v=5.4"></script>
+  <script src="/static/js/app.js?v=5.5"></script>
 </body>
 </html>

@@ -52,6 +52,11 @@ body {
   color-scheme: dark;
 }
 
+::selection {
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+}
+
 #three-bg-canvas {
   background: radial-gradient(circle at 50% 0%, rgba(32, 35, 34, 0.45) 0%, #000000 72%) !important;
 }

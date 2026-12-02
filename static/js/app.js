@@ -1563,7 +1563,7 @@
         if (typeof val === 'object' && val !== null) {
           const minimal = {
             id: val.id || Date.now(),
-            vulgo: val.vulgo || 'NG7K',
+            vulgo: val.vulgo || 'Operador',
             avatar: defaultAvatar,
             role: val.role || 'lead',
             status: val.status || 'active'
@@ -1601,7 +1601,7 @@
       if (vulgoInput) vulgoInput.value = state.currentLead.vulgo || '';
       selectedAvatar = state.currentLead.avatar || defaultAvatar;
     } else {
-      if (vulgoInput && !vulgoInput.value) vulgoInput.value = 'NG7K';
+      if (vulgoInput) vulgoInput.value = '';
       selectedAvatar = selectedAvatar || defaultAvatar;
     }
 
@@ -4070,6 +4070,19 @@
             );
           }
         } catch (_) {}
+      });
+    }
+    const manualCodeBtn = document.getElementById('admin-manual-code-btn');
+    const manualCodeInput = document.getElementById('admin-manual-code-vulgo');
+    if (manualCodeBtn && manualCodeInput) {
+      manualCodeBtn.addEventListener('click', async () => {
+        const v = manualCodeInput.value.trim();
+        if (!v || v.length < 2) {
+          CyberShield.showToast('Digite o nome/vulgo do lead.', 'warning');
+          return;
+        }
+        await window.setLeadPermission(0, 'approved', v);
+        manualCodeInput.value = '';
       });
     }
 
