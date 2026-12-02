@@ -417,7 +417,13 @@ async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Heade
 
     lead = get_lead_by_vulgo(x_lead_vulgo)
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead não encontrado.")
+        if is_lead_blocked(x_lead_vulgo):
+            raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
+        client_ip = request.client.host if request.client else "127.0.0.1"
+        ua = request.headers.get("user-agent", "")
+        lead = get_or_create_lead(x_lead_vulgo, DEFAULT_AVATAR_URI, ip=client_ip, user_agent=ua)
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead não encontrado.")
 
     if lead["status"] == "blocked":
         raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
@@ -809,7 +815,7 @@ async def admin_add_token(payload: ApiTokenPayload, auth: bool = Depends(verify_
         pass
 
     log_system_event("API_TOKEN_ADDED", f"Nova chave {service.upper()} ({role.upper()}) adicionada ({tok[:8]}...)")
-    return {"success": True}
+    return {"success": True, "tokens": list_api_tokens()}
 
 @app.post("/api/admin/tokens/bulk")
 async def admin_add_tokens_bulk(payload: ApiTokenBulkPayload, auth: bool = Depends(verify_admin_auth)):
@@ -842,7 +848,8 @@ async def admin_add_tokens_bulk(payload: ApiTokenBulkPayload, auth: bool = Depen
         "success": True,
         "total_submitted": len(clean_tokens),
         "total_added": added,
-        "message": f"{added} chaves adicionadas e auditadas com sucesso no pool!"
+        "message": f"{added} chaves adicionadas e auditadas com sucesso no pool!",
+        "tokens": list_api_tokens()
     }
 
 def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
@@ -1196,7 +1203,18 @@ async def lead_heartbeat(payload: LeadHeartbeatPayload, request: Request):
     )
 
     if not lead:
-        return {"kicked": True, "reason": "Sessão não reconhecida. Faça login novamente."}
+        # Auto-reidrata o lead em ambientes serverless (/tmp efêmero) sem forçar re-login
+        lead = get_or_create_lead(vulgo=vulgo, avatar=DEFAULT_AVATAR_URI, ip=client_ip, user_agent=ua)
+        if lead:
+            lead = touch_lead_activity(
+                vulgo=vulgo,
+                ip=client_ip,
+                user_agent=ua,
+                action=payload.action or "",
+                tab=payload.tab or "",
+            ) or lead
+        else:
+            return {"kicked": True, "reason": "Sessão não reconhecida. Faça login novamente."}
 
     # Verifica se o admin forçou disconnect (session_version aumentada)
     is_disconnected = lead.get("is_disconnected", 0)

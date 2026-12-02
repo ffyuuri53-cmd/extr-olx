@@ -20,7 +20,7 @@
   <!-- Estilos Personalizados & Design System Modular -->
   <link rel="stylesheet" href="/static/css/style.css?v=3.3">
   <link rel="stylesheet" href="/static/css/animations.css?v=3.3">
-  <link rel="stylesheet" href="/static/css/palette.css?v=3.5">
+  <link rel="stylesheet" href="/static/css/palette.css?v=3.6">
 </head>
 <body>
 
@@ -985,9 +985,9 @@
               <span>Histórico de Consultas e Filtros Executados</span>
               <span class="engine-badge" id="admin-history-count">0 registros</span>
             </div>
-            <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
-              <input type="text" id="admin-history-search" class="cyber-input filter-num-input" style="max-width:240px;padding:0.55rem 0.9rem;font-size:0.82rem;" placeholder="Filtrar por lead, termo ou UF..." aria-label="Filtrar histórico">
-              <button class="cyber-btn-secondary btn-danger-subtle" onclick="window.openSystemResetModal()" title="Limpar dados de teste e restaurar sistema">
+            <div class="admin-history-toolbar">
+              <input type="text" id="admin-history-search" class="cyber-input filter-num-input" style="width:240px;min-width:180px;padding:0.55rem 0.9rem;font-size:0.82rem;" placeholder="Filtrar por lead, termo ou UF..." aria-label="Filtrar histórico">
+              <button class="cyber-btn-secondary btn-danger-subtle" style="white-space:nowrap;" onclick="window.openSystemResetModal()" title="Limpar dados de teste e restaurar sistema">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
                 <span>Reiniciar & Limpar Testes</span>
               </button>
@@ -1521,6 +1521,6 @@
   <script src="/static/js/dropdown.js?v=3.2"></script>
   <script src="/static/js/three-bg.js?v=3.5"></script>
   <script src="/static/js/scanner3d.js?v=3.2"></script>
-  <script src="/static/js/app.js?v=3.5"></script>
+  <script src="/static/js/app.js?v=3.6"></script>
 </body>
 </html>

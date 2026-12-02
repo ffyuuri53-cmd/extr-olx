@@ -75,7 +75,7 @@
     setupEventListeners();
     renderAvatarPresets();
     await loadConfig();
-    await initAdminGate();
+    const gateJustOpened = await initAdminGate();
 
     // Reidratação segura do perfil do lead
     if (!state.currentLead) {
@@ -90,7 +90,12 @@
     }
 
     if (!state.currentLead || !state.currentLead.vulgo) {
-      openProfileModal(true);
+      // Só abre o modal de identificação na primeira entrada se o admin não estiver abrindo a porta secreta
+      if (!gateJustOpened) {
+        openProfileModal(true);
+      } else {
+        renderAdsGrid([]);
+      }
     } else {
       updateLeadHeaderDisplay();
       renderAdsGrid([]);
@@ -1220,11 +1225,13 @@
   }
 
   async function initAdminGate() {
-    // 1. Verifica se o usuário entrou pela Porta de Acesso Secreta (URL path ou ?porta=)
+    // 1. Verifica se o usuário entrou pela Porta de Acesso Secreta (URL path, ?porta= ou #hash)
     const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
     const params = new URLSearchParams(window.location.search);
     const queryGate = (params.get('porta') || params.get('gate') || '').trim();
-    const candidateGate = queryGate || (rawPath && rawPath !== 'index.html' ? rawPath : '');
+    const hashGate = window.location.hash.replace(/^#\/?/, '').trim();
+    const candidateGate = queryGate || hashGate || (rawPath && rawPath !== 'index.html' ? rawPath : '');
+    let gateJustOpened = false;
 
     if (candidateGate) {
       try {
@@ -1242,6 +1249,7 @@
             setAdminGateVisible(true, Boolean(state.adminToken));
             if (!state.adminToken) {
               openAdminAuthModal();
+              gateJustOpened = true;
             }
           }
         }
@@ -1257,7 +1265,7 @@
         if (checkRes.ok) {
           sessionStorage.setItem('olx_gate_unlocked', '1');
           setAdminGateVisible(true, true);
-          return;
+          return gateJustOpened;
         }
       } catch (_) {}
       // Token inválido ou expirado: revoga e oculta completamente
@@ -1268,6 +1276,7 @@
 
     const gateUnlocked = sessionStorage.getItem('olx_gate_unlocked') === '1';
     setAdminGateVisible(gateUnlocked, false);
+    return gateJustOpened;
   }
 
   // Troca de Tabs Principais com Blindagem do Painel Supremo
@@ -2322,11 +2331,44 @@
         renderAdminSecurity(ipsData.blocked_ips || []);
       }
 
-      // 5. Pool de Tokens API (GeckoAPI, ScraperAPI, etc.)
+      // 5. Pool de Tokens API (GeckoAPI, ScraperAPI, etc.) com auto-reidratação em ambiente serverless
       const tokensRes = await fetch('/api/admin/tokens', { headers: adminHeaders });
       if (tokensRes.ok) {
         const tokensData = await tokensRes.json();
-        renderAdminTokens(tokensData.tokens || []);
+        let tokensList = tokensData.tokens || [];
+        if (tokensList.length === 0) {
+          try {
+            const backupTokens = JSON.parse(localStorage.getItem('olx_admin_tokens_backup') || '[]');
+            if (Array.isArray(backupTokens) && backupTokens.length > 0) {
+              for (const bt of backupTokens) {
+                if (bt && bt.token) {
+                  await fetch('/api/admin/tokens', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...adminHeaders },
+                    body: JSON.stringify({
+                      token: bt.token,
+                      service: bt.service || 'scraperapi',
+                      role: bt.role || 'primary',
+                      priority: bt.priority || 1
+                    })
+                  });
+                }
+              }
+              const retryRes = await fetch('/api/admin/tokens', { headers: adminHeaders });
+              if (retryRes.ok) {
+                const retryData = await retryRes.json();
+                tokensList = retryData.tokens || [];
+              }
+            }
+          } catch (_) {}
+        } else {
+          try {
+            localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(tokensList.map(t => ({
+              token: t.token, service: t.service, role: t.role, priority: t.priority
+            }))));
+          } catch (_) {}
+        }
+        renderAdminTokens(tokensList);
       }
 
       // 6. Configurações dos Motores (Principal & Secundário)
@@ -3955,6 +3997,14 @@
           if (res.ok && data.success) {
             CyberShield.showToast(`Chave ${serviceVal.toUpperCase()} adicionada com sucesso!`, "success");
             addTokenInput.value = '';
+            if (Array.isArray(data.tokens)) {
+              try {
+                localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(data.tokens.map(t => ({
+                  token: t.token, service: t.service, role: t.role, priority: t.priority
+                }))));
+              } catch (_) {}
+              renderAdminTokens(data.tokens);
+            }
             loadAdminData();
           } else {
             CyberShield.showToast(data.detail || "Erro ao adicionar token.", "error");
@@ -4000,6 +4050,14 @@
           if (res.ok && data.success) {
             CyberShield.showToast(data.message, "success");
             bulkInput.value = '';
+            if (Array.isArray(data.tokens)) {
+              try {
+                localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(data.tokens.map(t => ({
+                  token: t.token, service: t.service, role: t.role, priority: t.priority
+                }))));
+              } catch (_) {}
+              renderAdminTokens(data.tokens);
+            }
             loadAdminData();
           } else {
             CyberShield.showToast(data.detail || "Erro ao salvar lista de tokens.", "error");
