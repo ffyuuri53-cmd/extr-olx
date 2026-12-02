@@ -125,9 +125,29 @@ body {
 }
 
 @media (max-width: 900px) {
+  .top-header {
+    padding: 0.65rem 0.9rem !important;
+  }
+
   .nav-tabs {
-    overflow-x: auto !important;
-    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: visible !important;
+    display: flex !important;
+    justify-content: space-between !important;
+  }
+
+  .nav-tab-btn {
+    flex: 1 1 0 !important;
+    justify-content: center !important;
+    padding: 0.45rem 0.4rem !important;
+    font-size: 0.74rem !important;
+    gap: 0.3rem !important;
+  }
+
+  .nav-tab-btn svg {
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0 !important;
   }
 }
 
@@ -426,6 +446,7 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
   border: 1px solid var(--border-subtle) !important;
   transform: none !important;
   min-height: 0 !important;
+  padding: 0 !important;
   cursor: pointer !important;
 }
 
@@ -438,18 +459,23 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 }
 
 .cyber-3d-card .card-3d-inner {
-  padding: 0.85rem 1rem !important;
+  padding: 0.9rem 1rem !important;
+  margin: 0 !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: flex-start !important;
   gap: 0.75rem !important;
-  height: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .cyber-3d-card .card-top-bar {
   display: flex !important;
   align-items: center !important;
-  margin: 0.15rem 0 0 0 !important;
+  justify-content: center !important;
+  width: 20px !important;
+  margin: 2px 0 0 0 !important;
+  padding: 0 !important;
   flex-shrink: 0 !important;
 }
 
@@ -457,6 +483,7 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 .cyber-3d-card .cyber-switch-3d {
   width: 20px !important;
   height: 20px !important;
+  margin: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -497,14 +524,22 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 .cyber-3d-card .card-body-section {
   flex: 1 !important;
   min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0.3rem !important;
 }
 
+.cyber-3d-card .card-title-row {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 .cyber-3d-card .card-3d-title {
   font-size: 0.9rem !important;
   font-weight: 600 !important;
+  line-height: 1.25 !important;
   color: var(--neutral-white) !important;
   margin: 0 !important;
 }
@@ -521,13 +556,14 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 }
 
 .subfilter-3d-panel {
-  padding: 0.3rem 0.6rem !important;
+  padding: 0.4rem 0.65rem !important;
   border-radius: 8px !important;
-  margin-top: 0.25rem !important;
-  display: inline-flex !important;
+  margin-top: 0.35rem !important;
+  display: flex !important;
   align-items: center !important;
-  gap: 0.5rem !important;
-  width: fit-content !important;
+  justify-content: space-between !important;
+  gap: 0.6rem !important;
+  width: 100% !important;
 }
 
 .subfilter-title-text {
@@ -704,15 +740,49 @@ select option:hover {
 }
 
 .ad-3d-card.ad-card-compact .ad-card-media {
-  height: 150px !important;
+  height: 160px !important;
 }
 
 .ad-3d-card.ad-card-compact .ad-card-body {
-  padding: 0.9rem 1rem !important;
-  gap: 0.55rem !important;
+  padding: 1rem !important;
+  gap: 0.65rem !important;
   display: flex;
   flex-direction: column;
   flex: 1;
+}
+
+.ad-3d-card.ad-card-compact .ad-price-section {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 0.5rem !important;
+  flex-wrap: wrap !important;
+  margin: 0 !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-installment-info {
+  font-size: 0.72rem !important;
+  color: var(--text-muted) !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-meta-info {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px !important;
+  padding: 0.55rem 0.7rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.35rem !important;
+  margin: 0 !important;
+}
+
+.ad-3d-card.ad-card-compact .ad-meta-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  font-size: 0.76rem !important;
+  color: var(--neutral-light) !important;
+  min-width: 0 !important;
 }
 
 .ad-3d-card.ad-card-compact .ad-card-title {
