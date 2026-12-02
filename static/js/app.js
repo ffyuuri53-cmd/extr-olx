@@ -1940,13 +1940,42 @@
 
     if (!slider) return;
 
+    const TICK_MARKS = [0, 500, 1500, 3000, 5000, 10000, 25000, 50000];
+    const MAX_POS = (TICK_MARKS.length - 1) * 100; // 700 passos alinhados aos 8 ticks
+    slider.min = "0";
+    slider.max = String(MAX_POS);
+    slider.step = "1";
+
+    function priceToPos(price) {
+      const p = Math.min(50000, Math.max(0, Number(price) || 0));
+      for (let i = 0; i < TICK_MARKS.length - 1; i++) {
+        const low = TICK_MARKS[i];
+        const high = TICK_MARKS[i + 1];
+        if (p <= high) {
+          const frac = (p - low) / (high - low);
+          return Math.round((i + frac) * 100);
+        }
+      }
+      return MAX_POS;
+    }
+
+    function posToPrice(pos) {
+      const clamped = Math.min(MAX_POS, Math.max(0, Number(pos) || 0));
+      const idx = Math.min(TICK_MARKS.length - 2, Math.floor(clamped / 100));
+      const frac = (clamped - idx * 100) / 100;
+      const raw = TICK_MARKS[idx] + frac * (TICK_MARKS[idx + 1] - TICK_MARKS[idx]);
+      return raw <= 0 ? 0 : Math.round(raw / 50) * 50;
+    }
+
     function formatCurrency(val) {
       if (!val || val === 0) return "Qualquer Valor";
       return `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
     }
 
     function updateSliderVisuals(val) {
-      const pct = Math.min(100, Math.max(0, (val / 50000) * 100));
+      const pos = priceToPos(val);
+      const pct = Math.min(100, Math.max(0, (pos / MAX_POS) * 100));
+      slider.value = pos;
       slider.style.setProperty('--slider-pct', `${pct}%`);
       if (display) display.textContent = formatCurrency(val);
 
@@ -2030,9 +2059,9 @@
       setupSmartPriceInput(minInput);
     }
 
-    // Evento de arrasto da barra
+    // Evento de arrasto da barra (mapeado exatamente para os ticks)
     slider.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value) || 0;
+      const val = posToPrice(e.target.value);
       updateSliderVisuals(val);
       if (maxInput) {
         maxInput.value = val > 0 ? val.toLocaleString('pt-BR') : '';
@@ -2043,7 +2072,6 @@
     if (maxInput) {
       setupSmartPriceInput(maxInput, (numVal) => {
         const clamped = Math.min(50000, Math.max(0, numVal));
-        slider.value = clamped;
         updateSliderVisuals(clamped);
       });
     }
@@ -2052,7 +2080,6 @@
     chips.forEach(chip => {
       chip.addEventListener('click', () => {
         const val = parseFloat(chip.getAttribute('data-price')) || 0;
-        slider.value = val;
         updateSliderVisuals(val);
         if (maxInput) {
           maxInput.value = val > 0 ? val.toLocaleString('pt-BR') : '';
@@ -2065,7 +2092,6 @@
     ticks.forEach(tick => {
       tick.addEventListener('click', () => {
         const val = parseFloat(tick.getAttribute('data-val')) || 0;
-        slider.value = val;
         updateSliderVisuals(val);
         if (maxInput) {
           maxInput.value = val > 0 ? val.toLocaleString('pt-BR') : '';
@@ -2077,7 +2103,6 @@
     // Inicialização da barra
     const initialRaw = maxInput ? maxInput.value.replace(/\D/g, '') : '';
     const initialMax = initialRaw ? parseInt(initialRaw, 10) : 0;
-    slider.value = initialMax;
     updateSliderVisuals(initialMax);
   }
 

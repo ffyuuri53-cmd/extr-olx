@@ -223,6 +223,7 @@ body {
 input[type="range"].cyber-range-slider,
 .price-range-slider {
   accent-color: var(--volt-lime) !important;
+  background: linear-gradient(90deg, var(--volt-lime) 0%, var(--volt-lime) var(--slider-pct, 0%), var(--surface-dark) var(--slider-pct, 0%), var(--surface-dark) 100%) !important;
 }
 
 input[type="range"].cyber-range-slider::-webkit-slider-thumb,
@@ -425,39 +426,72 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
   border: 1px solid var(--border-subtle) !important;
   transform: none !important;
   min-height: 0 !important;
+  cursor: pointer !important;
 }
 
-.cyber-3d-card .card-glow-mesh {
+.cyber-3d-card .card-glow-mesh,
+.cyber-3d-card .card-icon-sphere,
+.cyber-3d-card .card-badges-group,
+.cyber-3d-card .card-specs-grid,
+.cyber-3d-card .card-engine-tag {
   display: none !important;
 }
 
 .cyber-3d-card .card-3d-inner {
-  padding: 0.75rem 1rem !important;
+  padding: 0.85rem 1rem !important;
   display: flex !important;
   flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 0.85rem !important;
+  align-items: flex-start !important;
+  gap: 0.75rem !important;
   height: 100% !important;
 }
 
 .cyber-3d-card .card-top-bar {
   display: flex !important;
   align-items: center !important;
-  gap: 0.75rem !important;
-  margin: 0 !important;
+  margin: 0.15rem 0 0 0 !important;
   flex-shrink: 0 !important;
 }
 
-.cyber-3d-card .card-icon-sphere {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 9px !important;
+/* Transforma o switch em Checkbox moderno #CAEF45 */
+.cyber-3d-card .cyber-switch-3d {
+  width: 20px !important;
+  height: 20px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
-.cyber-3d-card .card-icon-sphere svg {
-  width: 16px !important;
-  height: 16px !important;
+.cyber-3d-card .cyber-switch-track {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 6px !important;
+  background: var(--charcoal) !important;
+  border: 1.5px solid var(--neutral-mid) !important;
+  position: relative !important;
+  transition: all 0.2s ease !important;
+}
+
+.cyber-3d-card .cyber-switch-thumb {
+  display: none !important;
+}
+
+.cyber-3d-card .cyber-switch-input:checked + .cyber-switch-track {
+  background: var(--volt-lime) !important;
+  border-color: var(--volt-lime) !important;
+  box-shadow: var(--volt-lime-glow) !important;
+}
+
+.cyber-3d-card .cyber-switch-input:checked + .cyber-switch-track::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 6px !important;
+  top: 2px !important;
+  width: 5px !important;
+  height: 10px !important;
+  border: solid var(--void-black) !important;
+  border-width: 0 2.2px 2.2px 0 !important;
+  transform: rotate(45deg) !important;
 }
 
 .cyber-3d-card .card-body-section {
@@ -465,28 +499,29 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
   min-width: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.25rem !important;
-}
-
-.cyber-3d-card .card-badges-group,
-.cyber-3d-card .card-specs-grid,
-.cyber-3d-card .card-engine-tag,
-.cyber-3d-card .card-3d-desc {
-  display: none !important;
+  gap: 0.3rem !important;
 }
 
 .cyber-3d-card .card-3d-title {
-  font-size: 0.88rem !important;
+  font-size: 0.9rem !important;
   font-weight: 600 !important;
   color: var(--neutral-white) !important;
   margin: 0 !important;
-  white-space: nowrap !important;
+}
+
+.cyber-3d-card .card-3d-desc {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 0.78rem !important;
+  line-height: 1.4 !important;
+  color: var(--text-muted) !important;
+  margin: 0 !important;
 }
 
 .subfilter-3d-panel {
-  padding: 0.3rem 0.55rem !important;
+  padding: 0.3rem 0.6rem !important;
   border-radius: 8px !important;
   margin-top: 0.25rem !important;
   display: inline-flex !important;
