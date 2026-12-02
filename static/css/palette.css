@@ -776,6 +776,10 @@ select option:hover {
   color: var(--neutral-light) !important;
 }
 
+.ads-grid {
+  gap: 1.15rem !important;
+}
+
 .ad-actions-compact-bar {
   display: flex;
   align-items: center;
@@ -784,17 +788,20 @@ select option:hover {
   padding-top: 0.45rem;
 }
 
-.ad-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
+.ad-btn-icon,
+.ad-btn-icon.ad-btn-validate {
+  flex: 0 0 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
   background: var(--surface-dark) !important;
   color: var(--neutral-light) !important;
   border: 1px solid var(--border-subtle) !important;
-  border-radius: 8px;
+  border-radius: 8px !important;
   cursor: pointer;
   transition: all 0.2s ease;
   text-decoration: none;
@@ -805,20 +812,22 @@ select option:hover {
   color: var(--volt-lime) !important;
 }
 
-.ad-btn-wpp {
-  flex: 1;
+.ad-btn-wpp,
+.direct-wpp-btn {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
   background: var(--volt-lime) !important;
   color: var(--void-black) !important;
   border: 1px solid var(--volt-lime) !important;
-  font-size: 0.8rem !important;
+  font-size: 0.78rem !important;
   font-weight: 700 !important;
-  border-radius: 8px;
-  padding: 0 0.75rem;
+  border-radius: 8px !important;
+  padding: 0 0.75rem !important;
   cursor: pointer;
   transition: all 0.2s ease;
   text-decoration: none;
@@ -827,9 +836,58 @@ select option:hover {
   text-overflow: ellipsis;
 }
 
-.ad-btn-wpp:hover {
+.direct-wpp-btn {
+  height: auto !important;
+  padding: 0.75rem 1.1rem !important;
+  font-size: 0.88rem !important;
+}
+
+.ad-btn-wpp:hover,
+.direct-wpp-btn:hover {
   background: var(--volt-lime-hover) !important;
   box-shadow: var(--volt-lime-glow) !important;
+}
+
+/* ---------- Banner Diagnóstico & Toasts na Paleta Oficial ---------- */
+.search-diagnosis-banner,
+.search-diagnosis-banner.diag-ok,
+.search-diagnosis-banner.diag-info,
+.search-diagnosis-banner.diag-warn {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--volt-lime-border) !important;
+  color: var(--neutral-white) !important;
+}
+
+.diag-icon-wrap {
+  background: var(--volt-lime-soft) !important;
+  color: var(--volt-lime) !important;
+}
+
+.diag-badge {
+  background: var(--surface-dark) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--neutral-light) !important;
+}
+
+.cyber-toast,
+.toast-info,
+.toast-success,
+.toast-warning {
+  background: var(--charcoal) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-left: 3px solid var(--volt-lime) !important;
+  color: var(--neutral-white) !important;
+}
+
+.toast-info .toast-icon-wrap,
+.toast-success .toast-icon-wrap,
+.toast-warning .toast-icon-wrap {
+  background: var(--volt-lime-soft) !important;
+  color: var(--volt-lime) !important;
+}
+
+.toast-progress-bar {
+  background: var(--volt-lime) !important;
 }
 
 /* ---------- Painel Supremo: Motores, Tokens, Notificações, Stats & Restauração ---------- */
