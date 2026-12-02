@@ -484,16 +484,23 @@
   }
 
   async function loginWithAccessCode(rawCode) {
-    const code = (rawCode || '').trim().toUpperCase();
-    if (!code || code.length < 6) {
-      CyberShield.showToast('Digite um código de acesso válido (ex: NX-XXXX-XXXX).', 'warning');
+    const code = (rawCode || '').trim();
+    if (!code || code.length < 4) {
+      CyberShield.showToast('Digite seu código de 6 dígitos.', 'warning');
       return;
     }
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.currentLead && state.currentLead.vulgo) {
+        headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
+      }
       const res = await fetch('/api/auth/login-by-code', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ access_code: code })
+        headers,
+        body: JSON.stringify({
+          access_code: code,
+          vulgo: (state.currentLead && state.currentLead.vulgo) || ''
+        })
       });
       const data = await res.json();
       if (!res.ok || !data.lead) {
@@ -502,12 +509,26 @@
       }
       state.currentLead = data.lead;
       safeSetLocalStorage('olx_lead_profile', data.lead);
+
+      if (data.is_supreme_admin && data.admin_token) {
+        state.adminToken = data.admin_token;
+        sessionStorage.setItem('olx_admin_token', data.admin_token);
+        sessionStorage.setItem('olx_gate_unlocked', '1');
+        setAdminGateVisible(true, true);
+      }
+
       updateLeadHeaderDisplay();
       closeProfileModal();
       checkLeadPermissionGate(true);
       startLeadHeartbeat();
       CyberShield.playSound('success');
-      CyberShield.showToast(`Acesso restaurado! Bem-vindo, ${data.lead.vulgo}.`, 'success');
+
+      if (data.is_supreme_admin) {
+        CyberShield.showToast('Admin Supremo identificado! Acesso e gerenciamento total liberados.', 'success');
+        switchTab('admin');
+      } else {
+        CyberShield.showToast(`Acesso liberado! Bem-vindo, ${data.lead.vulgo}.`, 'success');
+      }
     } catch (_) {
       CyberShield.showToast('Erro de conexão ao validar código.', 'error');
     }

@@ -225,19 +225,16 @@ def init_db():
     conn.close()
 
 def generate_unique_access_code(cursor=None) -> str:
-    """Gera um código de acesso pessoal único no formato NX-XXXX-XXXX."""
-    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    for _ in range(10):
-        part1 = "".join(secrets.choice(alphabet) for _ in range(4))
-        part2 = "".join(secrets.choice(alphabet) for _ in range(4))
-        code = f"NX-{part1}-{part2}"
+    """Gera um código de acesso pessoal único de até 6 dígitos numéricos."""
+    for _ in range(20):
+        code = str(secrets.randbelow(900000) + 100000)
         if cursor is not None:
             cursor.execute("SELECT id FROM leads WHERE access_code = ?", (code,))
             if not cursor.fetchone():
                 return code
         else:
             return code
-    return f"NX-{secrets.token_hex(4).upper()}"
+    return str(secrets.randbelow(900000) + 100000)
 
 def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agent: str = "", preferred_theme: str = "", bio: str = "", access_code: str = ""):
     conn = get_connection()
@@ -277,7 +274,7 @@ def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agen
         req_row = cursor.fetchone()
         require_approval = (req_row["value"] == "1") if req_row else True
 
-        if access_code and access_code.strip().upper().startswith("NX-"):
+        if access_code and access_code.strip() and len(access_code.strip()) <= 6:
             init_perm = "approved"
             init_code = access_code.strip().upper()
         elif not require_approval:

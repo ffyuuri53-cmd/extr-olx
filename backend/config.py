@@ -3,8 +3,8 @@ import os
 SCRAPERAPI_KEY = os.environ.get("SCRAPERAPI_KEY", "").strip()
 SCRAPERAPI_URL = "https://api.scraperapi.com/"
 GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
-# Chave mestra administrativa: padrão 19782601 (pode ser sobrescrita via ADMIN_SECRET_KEY no ambiente).
-ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "19782601").strip() or "19782601"
+# Chave mestra administrativa: padrão 197826ng (pode ser sobrescrita via ADMIN_SECRET_KEY no ambiente).
+ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "197826ng").strip() or "197826ng"
 # Porta de acesso secreta para revelar o botão/portal administrativo (pode ser sobrescrita via ADMIN_ACCESS_GATE).
 ADMIN_ACCESS_GATE = os.environ.get("ADMIN_ACCESS_GATE", "1978ng").strip().strip("/") or "1978ng"
 

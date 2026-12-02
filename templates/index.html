@@ -819,7 +819,7 @@
             <p class="profile-desc-text">Perfil ativo no terminal inteligente de consultas e extração com sincronização em tempo real.</p>
             <div class="profile-access-code-box" id="my-profile-code-box" style="display:none;">
               <span class="text-xs text-muted">SEU CÓDIGO PESSOAL DE ACESSO:</span>
-              <code id="my-profile-access-code" class="font-mono font-bold">NX-XXXX-XXXX</code>
+              <code id="my-profile-access-code" class="font-mono font-bold">000000</code>
               <button type="button" class="cyber-btn-secondary" id="btn-copy-my-access-code" style="padding:0.35rem 0.7rem;font-size:0.75rem;">Copiar</button>
             </div>
             <div class="profile-actions-row">
@@ -1335,7 +1335,7 @@
       <div class="profile-code-recovery-box mt-4">
         <div class="text-xs text-muted mb-2">Já possui um Código de Acesso Pessoal?</div>
         <div style="display:flex;gap:0.5rem;">
-          <input type="text" id="profile-code-login-input" class="cyber-input font-mono" placeholder="NX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase;">
+          <input type="text" id="profile-code-login-input" class="cyber-input font-mono" placeholder="Código (6 dígitos)" maxlength="24" autocomplete="off">
           <button type="button" id="profile-code-login-btn" class="cyber-btn-secondary" style="white-space:nowrap;">Entrar com Código</button>
         </div>
       </div>
@@ -1374,7 +1374,7 @@
       <div class="perm-gate-code-section">
         <label class="filter-label" for="perm-gate-code-input">Código de Acesso Pessoal</label>
         <div class="perm-gate-code-row">
-          <input type="text" id="perm-gate-code-input" class="cyber-input font-mono" placeholder="NX-XXXX-XXXX" autocomplete="off">
+          <input type="text" id="perm-gate-code-input" class="cyber-input font-mono" placeholder="Código (6 dígitos)" maxlength="24" autocomplete="off">
           <button type="button" id="perm-gate-code-btn" class="cyber-btn-secondary perm-gate-validate-btn">Validar</button>
         </div>
       </div>
@@ -1573,6 +1573,6 @@
   <script src="/static/js/dropdown.js?v=3.7"></script>
   <script src="/static/js/three-bg.js?v=3.5"></script>
   <script src="/static/js/scanner3d.js?v=3.2"></script>
-  <script src="/static/js/app.js?v=4.9"></script>
+  <script src="/static/js/app.js?v=5.1"></script>
 </body>
 </html>
