@@ -889,7 +889,9 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
                 acc_data = acc_resp.json() or {}
                 limit = acc_data.get("requestLimit")
                 used = acc_data.get("requestCount")
-                rem = acc_data.get("remainingCredits")
+                rem = acc_data.get("creditsLeft")
+                if rem is None:
+                    rem = acc_data.get("remainingCredits")
                 if rem is None and limit is not None and used is not None:
                     try:
                         rem = max(0, int(limit) - int(used))
@@ -934,7 +936,7 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
             probe_start = time.time()
             probe_resp = requests.get(
                 "https://api.scraperapi.com/",
-                params={"api_key": tok, "url": "https://api.ipify.org?format=json"},
+                params={"api_key": tok, "url": "https://httpbin.org/ip"},
                 timeout=12
             )
             lat_ms = int((time.time() - probe_start) * 1000)
@@ -977,6 +979,15 @@ def deep_inspect_token(tok: str, service: str = "scraperapi") -> dict:
                     "message": "Chave não autorizada ou inexistente na ScraperAPI."
                 }
             elif probe_resp.status_code in [403, 429]:
+                if acc_info and acc_info["rem"] is not None and acc_info["rem"] > 0:
+                    return {
+                        "success": True,
+                        "remaining_credits": acc_info["rem"],
+                        "total_credits": acc_info["limit"],
+                        "status": "ready",
+                        "details": f"Conta ativa ({acc_info['plan']}) | {acc_info['used']}/{acc_info['limit']} reqs | {acc_info['rem']:,} créditos",
+                        "message": f"Chave validada: {acc_info['rem']:,} créditos disponíveis ({acc_info['plan']})."
+                    }
                 return {
                     "success": False,
                     "remaining_credits": 0,
