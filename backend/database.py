@@ -1,6 +1,7 @@
 import sqlite3
 import datetime
 import os
+import secrets
 from typing import Optional
 from .config import DB_PATH, DEFAULT_AVATAR_URI
 
@@ -147,7 +148,9 @@ def init_db():
         ("is_disconnected", "INTEGER DEFAULT 0"),
         ("preferred_theme", "TEXT DEFAULT 'dark'"),
         ("bio", "TEXT DEFAULT ''"),
-        ("preferences_json", "TEXT DEFAULT '{}'")
+        ("preferences_json", "TEXT DEFAULT '{}'"),
+        ("permission_status", "TEXT DEFAULT 'pending'"),
+        ("access_code", "TEXT DEFAULT ''")
     ]:
         if col_name not in lead_cols:
             try:
@@ -194,7 +197,8 @@ def init_db():
         ("geckoapi_target", "olx.com.br"),
         ("theme_mode", "dark"),
         ("low_quota_threshold", "150"),
-        ("auto_rotate_keys", "1")
+        ("auto_rotate_keys", "1"),
+        ("require_lead_approval", "1")
     ]
     for k, v in default_settings:
         cursor.execute(
@@ -220,7 +224,22 @@ def init_db():
     conn.commit()
     conn.close()
 
-def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agent: str = "", preferred_theme: str = "", bio: str = ""):
+def generate_unique_access_code(cursor=None) -> str:
+    """Gera um código de acesso pessoal único no formato NX-XXXX-XXXX."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    for _ in range(10):
+        part1 = "".join(secrets.choice(alphabet) for _ in range(4))
+        part2 = "".join(secrets.choice(alphabet) for _ in range(4))
+        code = f"NX-{part1}-{part2}"
+        if cursor is not None:
+            cursor.execute("SELECT id FROM leads WHERE access_code = ?", (code,))
+            if not cursor.fetchone():
+                return code
+        else:
+            return code
+    return f"NX-{secrets.token_hex(4).upper()}"
+
+def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agent: str = "", preferred_theme: str = "", bio: str = "", access_code: str = ""):
     conn = get_connection()
     cursor = conn.cursor()
     vulgo = vulgo.strip()
@@ -232,24 +251,46 @@ def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agen
     if row:
         # Reconhecimento inteligente: preserva avatar e preferências salvas se o novo for vazio ou padrão
         use_avatar = avatar if (avatar and avatar != DEFAULT_AVATAR_URI) else ""
+        # Se veio com access_code válido já aprovado anteriormente (ex: reidratação serverless)
+        cur_perm = row["permission_status"] if "permission_status" in row.keys() else "pending"
+        cur_code = row["access_code"] if "access_code" in row.keys() else ""
+        if access_code and not cur_code:
+            cur_code = access_code.strip().upper()
+            cur_perm = "approved"
         cursor.execute("""
             UPDATE leads 
             SET last_login = ?, last_activity = ?, ip_address = ?, user_agent = ?,
                 is_disconnected = 0, current_action = 'Conectado ao Terminal',
                 avatar = CASE WHEN ? != '' THEN ? ELSE avatar END,
                 preferred_theme = CASE WHEN ? != '' THEN ? ELSE COALESCE(preferred_theme, 'dark') END,
-                bio = CASE WHEN ? != '' THEN ? ELSE COALESCE(bio, '') END
+                bio = CASE WHEN ? != '' THEN ? ELSE COALESCE(bio, '') END,
+                permission_status = ?,
+                access_code = ?
             WHERE id = ?
-        """, (now_str, now_str, ip, user_agent, use_avatar, use_avatar, preferred_theme, preferred_theme, bio, bio, row["id"]))
+        """, (now_str, now_str, ip, user_agent, use_avatar, use_avatar, preferred_theme, preferred_theme, bio, bio, cur_perm, cur_code, row["id"]))
         conn.commit()
         cursor.execute("SELECT * FROM leads WHERE id = ?", (row["id"],))
         lead = dict(cursor.fetchone())
         lead["recognized"] = True
     else:
+        cursor.execute("SELECT value FROM system_settings WHERE key = 'require_lead_approval'")
+        req_row = cursor.fetchone()
+        require_approval = (req_row["value"] == "1") if req_row else True
+
+        if access_code and access_code.strip().upper().startswith("NX-"):
+            init_perm = "approved"
+            init_code = access_code.strip().upper()
+        elif not require_approval:
+            init_perm = "approved"
+            init_code = generate_unique_access_code(cursor)
+        else:
+            init_perm = "pending"
+            init_code = ""
+
         cursor.execute("""
-            INSERT INTO leads (vulgo, avatar, role, status, created_at, last_login, last_activity, current_action, current_tab, session_version, is_disconnected, ip_address, user_agent, total_queries, preferred_theme, bio, preferences_json)
-            VALUES (?, ?, 'lead', 'active', ?, ?, ?, 'Conectado ao Terminal', 'consultador', 1, 0, ?, ?, 0, ?, ?, '{}')
-        """, (vulgo, avatar or DEFAULT_AVATAR_URI, now_str, now_str, now_str, ip, user_agent, preferred_theme or "dark", bio or ""))
+            INSERT INTO leads (vulgo, avatar, role, status, created_at, last_login, last_activity, current_action, current_tab, session_version, is_disconnected, ip_address, user_agent, total_queries, preferred_theme, bio, preferences_json, permission_status, access_code)
+            VALUES (?, ?, 'lead', 'active', ?, ?, ?, 'Conectado ao Terminal', 'consultador', 1, 0, ?, ?, 0, ?, ?, '{}', ?, ?)
+        """, (vulgo, avatar or DEFAULT_AVATAR_URI, now_str, now_str, now_str, ip, user_agent, preferred_theme or "dark", bio or "", init_perm, init_code))
 
         conn.commit()
         cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (vulgo,))
@@ -1304,4 +1345,61 @@ def reset_system_all_data() -> dict:
         raise e
     finally:
         conn.close()
+
+
+def set_lead_permission(lead_id: int, decision: str) -> Optional[dict]:
+    """Aprova, recusa ou regenera o código de acesso pessoal de um lead."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+
+    dec = (decision or "").strip().lower()
+    existing_code = (row["access_code"] if "access_code" in row.keys() else "") or ""
+
+    if dec == "approved":
+        code = existing_code or generate_unique_access_code(cursor)
+        cursor.execute("""
+            UPDATE leads
+            SET permission_status = 'approved', access_code = ?, status = 'active'
+            WHERE id = ?
+        """, (code, lead_id))
+    elif dec == "regenerate":
+        code = generate_unique_access_code(cursor)
+        cursor.execute("""
+            UPDATE leads
+            SET permission_status = 'approved', access_code = ?, status = 'active'
+            WHERE id = ?
+        """, (code, lead_id))
+    elif dec == "rejected":
+        cursor.execute("""
+            UPDATE leads
+            SET permission_status = 'rejected', access_code = ''
+            WHERE id = ?
+        """, (lead_id,))
+    else:
+        conn.close()
+        return dict(row)
+
+    conn.commit()
+    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+    return updated
+
+
+def get_lead_by_access_code(access_code: str) -> Optional[dict]:
+    """Busca e valida um lead pelo código de acesso pessoal (NX-XXXX-XXXX)."""
+    code = (access_code or "").strip().upper()
+    if not code:
+        return None
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM leads WHERE UPPER(access_code) = ?", (code,))
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
 

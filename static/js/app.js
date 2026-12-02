@@ -108,9 +108,11 @@
   async function syncCurrentLeadFromServer() {
     if (!state.currentLead || !state.currentLead.vulgo) return;
     try {
-      const res = await fetch('/api/auth/me', {
-        headers: { 'X-Lead-Vulgo': state.currentLead.vulgo }
-      });
+      const headers = { 'X-Lead-Vulgo': state.currentLead.vulgo };
+      if (state.currentLead.access_code) {
+        headers['X-Access-Code'] = state.currentLead.access_code;
+      }
+      const res = await fetch('/api/auth/me', { headers });
       if (res.status === 403) {
         state.currentLead = null;
         localStorage.removeItem('olx_lead_profile');
@@ -121,12 +123,18 @@
       if (!res.ok) return;
       const data = await res.json();
       if (data.lead) {
+        const prevPerm = state.currentLead.permission_status;
         state.currentLead = data.lead;
         safeSetLocalStorage('olx_lead_profile', data.lead);
         if (data.lead.preferred_theme) {
           applyTheme(data.lead.preferred_theme, false);
         }
         updateLeadHeaderDisplay();
+        checkLeadPermissionGate(data.require_lead_approval !== false);
+        if (prevPerm === 'pending' && data.lead.permission_status === 'approved') {
+          CyberShield.playSound('success');
+          CyberShield.showToast(`Acesso aprovado! Seu código pessoal: ${data.lead.access_code || ''}`, 'success');
+        }
       }
     } catch (_) {}
   }
@@ -421,6 +429,87 @@
         lead: 'OPERADOR LEAD'
       };
       myRoleBadge.textContent = roleMap[state.currentLead.role] || 'OPERADOR LEAD';
+    }
+
+    const codeBox = document.getElementById('my-profile-code-box');
+    const codeEl = document.getElementById('my-profile-access-code');
+    if (codeBox && codeEl) {
+      if (state.currentLead.access_code) {
+        codeEl.textContent = state.currentLead.access_code;
+        codeBox.style.display = 'flex';
+      } else {
+        codeBox.style.display = 'none';
+      }
+    }
+  }
+
+  let _permPollTimer = null;
+  function checkLeadPermissionGate(requireApproval = true) {
+    const gateModal = document.getElementById('lead-permission-gate-modal');
+    if (!gateModal) return;
+
+    if (state.adminToken || !requireApproval || !state.currentLead || state.currentLead.role === 'supreme_admin') {
+      gateModal.classList.add('hidden');
+      gateModal.classList.remove('active');
+      if (_permPollTimer) { clearInterval(_permPollTimer); _permPollTimer = null; }
+      return;
+    }
+
+    const perm = state.currentLead.permission_status || 'pending';
+    if (perm === 'approved') {
+      gateModal.classList.add('hidden');
+      gateModal.classList.remove('active');
+      if (_permPollTimer) { clearInterval(_permPollTimer); _permPollTimer = null; }
+      return;
+    }
+
+    const titleEl = document.getElementById('perm-gate-title');
+    const descEl = document.getElementById('perm-gate-desc');
+    if (perm === 'rejected') {
+      if (titleEl) titleEl.textContent = 'Acesso Recusado pelo Administrador';
+      if (descEl) descEl.textContent = 'Sua solicitação de acesso foi recusada pelo Admin Supremo. Caso possua um código pessoal válido, insira abaixo.';
+    } else {
+      if (titleEl) titleEl.textContent = 'Acesso Pendente de Aprovação';
+      if (descEl) descEl.textContent = `Operador "${state.currentLead.vulgo}", aguarde a aprovação do Admin Supremo. Assim que aceito, o sistema liberará automaticamente e gerará seu código pessoal.`;
+    }
+
+    gateModal.classList.remove('hidden');
+    gateModal.classList.add('active');
+
+    if (!_permPollTimer && perm === 'pending') {
+      _permPollTimer = setInterval(() => {
+        syncCurrentLeadFromServer();
+      }, 6000);
+    }
+  }
+
+  async function loginWithAccessCode(rawCode) {
+    const code = (rawCode || '').trim().toUpperCase();
+    if (!code || code.length < 6) {
+      CyberShield.showToast('Digite um código de acesso válido (ex: NX-XXXX-XXXX).', 'warning');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/login-by-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ access_code: code })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.lead) {
+        CyberShield.showToast(data.detail || 'Código inválido ou acesso recusado.', 'error');
+        return;
+      }
+      state.currentLead = data.lead;
+      safeSetLocalStorage('olx_lead_profile', data.lead);
+      updateLeadHeaderDisplay();
+      closeProfileModal();
+      checkLeadPermissionGate(true);
+      startLeadHeartbeat();
+      CyberShield.playSound('success');
+      CyberShield.showToast(`Acesso restaurado! Bem-vindo, ${data.lead.vulgo}.`, 'success');
+    } catch (_) {
+      CyberShield.showToast('Erro de conexão ao validar código.', 'error');
     }
   }
 
@@ -1685,6 +1774,8 @@
       updateLeadHeaderDisplay();
       startLeadHeartbeat();
       closeProfileModal();
+      checkLeadPermissionGate(true);
+      syncCurrentLeadFromServer();
       CyberShield.playSound('success');
       if (savedLead.recognized && !isEditing) {
         CyberShield.showToast(`Bem-vindo de volta, ${savedLead.vulgo}! Perfil e preferências sincronizados.`, "success");
@@ -2522,6 +2613,14 @@
     const selSecondary = document.getElementById('select-secondary-engine');
     if (selPrimary && settings.primary_engine) selPrimary.value = settings.primary_engine;
     if (selSecondary && settings.secondary_engine) selSecondary.value = settings.secondary_engine;
+
+    const appBtn = document.getElementById('admin-toggle-approval-btn');
+    if (appBtn) {
+      const req = (settings.require_lead_approval !== '0');
+      appBtn.setAttribute('data-req-approval', req ? '1' : '0');
+      appBtn.textContent = req ? 'Exigir Permissão: ATIVO' : 'Exigir Permissão: LIVRE';
+      appBtn.classList.toggle('active-approval-on', req);
+    }
   }
 
   function logoutAdmin(isExpired = false) {
@@ -2721,6 +2820,14 @@
     const tbody = document.getElementById('admin-leads-tbody');
     if (!tbody) return;
 
+    const countsEl = document.getElementById('admin-perm-counts');
+    if (countsEl) {
+      const pend = leads.filter(l => (l.permission_status || 'pending') === 'pending').length;
+      const appr = leads.filter(l => l.permission_status === 'approved').length;
+      const rej = leads.filter(l => l.permission_status === 'rejected').length;
+      countsEl.textContent = `${pend} pendente(s) • ${appr} aprovado(s) • ${rej} recusado(s)`;
+    }
+
     if (leads.length === 0) {
       tbody.innerHTML = `<tr><td colspan="7" class="empty-table-cell">Nenhum lead cadastrado ainda.</td></tr>`;
       return;
@@ -2738,6 +2845,9 @@
       }[presence] || 'OFFLINE';
       const presenceClass = `presence-${presence}`;
       const roleVal = l.role || 'lead';
+      const perm = l.permission_status || 'pending';
+      const permLabel = perm === 'approved' ? 'APROVADO' : (perm === 'rejected' ? 'RECUSADO' : 'PENDENTE');
+      const codeStr = l.access_code || '';
       return `
         <tr>
           <td>
@@ -2752,7 +2862,12 @@
               </div>
             </div>
           </td>
-          <td>${l.created_at}</td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:0.25rem;">
+              <span class="perm-status-pill perm-${perm}">${permLabel}</span>
+              ${codeStr ? `<code class="perm-code-chip" title="Clique para copiar" onclick="navigator.clipboard && navigator.clipboard.writeText('${codeStr}');CyberShield.showToast('Código ${codeStr} copiado!','success');">${codeStr}</code>` : '<span class="text-xs text-muted">Sem código</span>'}
+            </div>
+          </td>
           <td>${l.last_login}</td>
           <td>${l.ip_address || '127.0.0.1'}</td>
           <td><strong class="text-white">${l.total_queries}</strong></td>
@@ -2766,10 +2881,20 @@
           </td>
           <td>
             <div class="table-actions-cell">
-              <button class="btn-table-action btn-disconnect" title="Desconectar sessão ativa"
-                      onclick="window.disconnectLeadItem(${l.id})">
-                Desconectar
-              </button>
+              ${perm !== 'approved' ? `
+                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved')" title="Aceitar usuário e gerar código pessoal">
+                  Aceitar
+                </button>
+              ` : `
+                <button class="btn-table-action" onclick="window.setLeadPermission(${l.id}, 'regenerate')" title="Gerar novo código pessoal">
+                  Novo Cód.
+                </button>
+              `}
+              ${perm !== 'rejected' ? `
+                <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected')" title="Recusar acesso do usuário">
+                  Recusar
+                </button>
+              ` : ''}
               <button class="btn-table-action ${isBlocked ? 'btn-unblock' : 'btn-block-toggle'}" 
                       onclick="window.toggleLeadStatus(${l.id})">
                 ${isBlocked ? 'Desbloquear' : 'Bloquear'}
@@ -2784,6 +2909,34 @@
       `;
     }).join('');
   }
+
+  window.setLeadPermission = async function(leadId, decision) {
+    if (!state.adminToken) return;
+    try {
+      const res = await fetch(`/api/admin/leads/${leadId}/permission`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.adminToken}`
+        },
+        body: JSON.stringify({ decision })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const l = data.lead || {};
+        if (decision === 'approved' || decision === 'regenerate') {
+          CyberShield.showToast(`Acesso aprovado! Código: ${l.access_code || ''}`, 'success');
+        } else {
+          CyberShield.showToast(`Acesso recusado para ${l.vulgo || 'usuário'}.`, 'info');
+        }
+        loadAdminData();
+      } else {
+        CyberShield.showToast(data.detail || 'Erro ao atualizar permissão.', 'error');
+      }
+    } catch (_) {
+      CyberShield.showToast('Erro ao comunicar com servidor.', 'error');
+    }
+  };
 
   // Tabela de Histórico Global de Puxadas
   function renderAdminHistory(history, skipCache = false) {
@@ -3769,6 +3922,61 @@
         if (e.target === profileModal && state.currentLead) {
           closeProfileModal();
         }
+      });
+    }
+
+    // Sistema de Permissões & Código de Acesso Pessoal
+    const codeLoginBtn = document.getElementById('profile-code-login-btn');
+    const codeLoginInput = document.getElementById('profile-code-login-input');
+    if (codeLoginBtn && codeLoginInput) {
+      codeLoginBtn.addEventListener('click', () => loginWithAccessCode(codeLoginInput.value));
+    }
+    const permGateCodeBtn = document.getElementById('perm-gate-code-btn');
+    const permGateCodeInput = document.getElementById('perm-gate-code-input');
+    if (permGateCodeBtn && permGateCodeInput) {
+      permGateCodeBtn.addEventListener('click', () => loginWithAccessCode(permGateCodeInput.value));
+    }
+    const permGateRecheckBtn = document.getElementById('perm-gate-recheck-btn');
+    if (permGateRecheckBtn) {
+      permGateRecheckBtn.addEventListener('click', async () => {
+        await syncCurrentLeadFromServer();
+        CyberShield.showToast('Status de permissão verificado.', 'info');
+      });
+    }
+    const copyMyCodeBtn = document.getElementById('btn-copy-my-access-code');
+    if (copyMyCodeBtn) {
+      copyMyCodeBtn.addEventListener('click', () => {
+        const code = (state.currentLead && state.currentLead.access_code) || '';
+        if (code && navigator.clipboard) {
+          navigator.clipboard.writeText(code);
+          CyberShield.showToast(`Código ${code} copiado!`, 'success');
+        }
+      });
+    }
+    const toggleApprovalBtn = document.getElementById('admin-toggle-approval-btn');
+    if (toggleApprovalBtn) {
+      toggleApprovalBtn.addEventListener('click', async () => {
+        if (!state.adminToken) return;
+        const cur = toggleApprovalBtn.getAttribute('data-req-approval') !== '0';
+        const nextVal = cur ? '0' : '1';
+        try {
+          const res = await fetch('/api/admin/settings', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${state.adminToken}`
+            },
+            body: JSON.stringify({ require_lead_approval: nextVal })
+          });
+          if (res.ok) {
+            const d = await res.json();
+            renderEngineSettings(d.settings || { require_lead_approval: nextVal });
+            CyberShield.showToast(
+              nextVal === '1' ? 'Aprovação obrigatória ATIVADA.' : 'Acesso livre ATIVADO.',
+              'success'
+            );
+          }
+        } catch (_) {}
       });
     }
 

@@ -20,7 +20,7 @@
   <!-- Estilos Personalizados & Design System Modular -->
   <link rel="stylesheet" href="/static/css/style.css?v=3.3">
   <link rel="stylesheet" href="/static/css/animations.css?v=3.3">
-  <link rel="stylesheet" href="/static/css/palette.css?v=4.5">
+  <link rel="stylesheet" href="/static/css/palette.css?v=4.6">
 </head>
 <body>
 
@@ -817,6 +817,11 @@
               <span class="presence-pill presence-online">ON-LINE</span>
             </div>
             <p class="profile-desc-text">Perfil ativo no terminal inteligente de consultas e extração com sincronização em tempo real.</p>
+            <div class="profile-access-code-box" id="my-profile-code-box" style="display:none;">
+              <span class="text-xs text-muted">SEU CÓDIGO PESSOAL DE ACESSO:</span>
+              <code id="my-profile-access-code" class="font-mono font-bold">NX-XXXX-XXXX</code>
+              <button type="button" class="cyber-btn-secondary" id="btn-copy-my-access-code" style="padding:0.35rem 0.7rem;font-size:0.75rem;">Copiar</button>
+            </div>
             <div class="profile-actions-row">
               <button class="cyber-btn-primary" onclick="window.document.getElementById('header-profile-btn').click()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -928,17 +933,23 @@
           </button>
         </div>
 
-        <!-- Subtab 1: Leads Sincronizados -->
+        <!-- Subtab 1: Leads Sincronizados & Permissões -->
         <div class="admin-subtab-pane control-glass-card" id="admin-sub-leads">
-          <div class="section-title mb-5">
-            <span>Contas de Leads Criadas (Sincronização em Tempo Real)</span>
+          <div class="section-title mb-4 flex-between-wrap">
+            <span>Contas de Leads & Controle de Permissões</span>
+            <div class="admin-perm-toolbar">
+              <span class="engine-badge" id="admin-perm-counts">0 pendentes • 0 aprovados</span>
+              <button type="button" id="admin-toggle-approval-btn" class="cyber-btn-secondary" style="padding:0.45rem 0.85rem;font-size:0.78rem;">
+                Exigir Permissão: ATIVO
+              </button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="cyber-table">
               <thead>
                 <tr>
                   <th>Lead / Avatar</th>
-                  <th>Data de Entrada</th>
+                  <th>Permissão / Código</th>
                   <th>Último Login</th>
                   <th>IP Conectado</th>
                   <th>Consultas</th>
@@ -1320,6 +1331,41 @@
       <button id="profile-save-btn" class="cyber-btn-primary w-full mt-6" onclick="window.saveLeadProfile ? window.saveLeadProfile() : null">
         Salvar & Ingressar no Sistema
       </button>
+
+      <div class="profile-code-recovery-box mt-4">
+        <div class="text-xs text-muted mb-2">Já possui um Código de Acesso Pessoal?</div>
+        <div style="display:flex;gap:0.5rem;">
+          <input type="text" id="profile-code-login-input" class="cyber-input font-mono" placeholder="NX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase;">
+          <button type="button" id="profile-code-login-btn" class="cyber-btn-secondary" style="white-space:nowrap;">Entrar com Código</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: AGUARDANDO PERMISSÃO DO ADMIN ================= -->
+  <div class="cyber-modal-overlay hidden" id="lead-permission-gate-modal">
+    <div class="cyber-modal-content modal-admin-auth" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="perm-gate-title">Acesso Pendente de Aprovação</h3>
+      </div>
+      <div class="modal-center-preview" style="margin:1rem 0;">
+        <div class="admin-auth-icon-badge" id="perm-gate-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <p class="admin-auth-desc" id="perm-gate-desc">
+          Seu acesso foi solicitado ao Admin Supremo. Assim que for aprovado, o sistema liberará automaticamente e gerará seu código pessoal.
+        </p>
+      </div>
+      <div class="filter-group mb-4">
+        <label class="filter-label" for="perm-gate-code-input">Já tem um Código Pessoal? Digite abaixo:</label>
+        <div style="display:flex;gap:0.5rem;">
+          <input type="text" id="perm-gate-code-input" class="cyber-input font-mono" placeholder="NX-XXXX-XXXX" style="text-transform:uppercase;">
+          <button type="button" id="perm-gate-code-btn" class="cyber-btn-primary" style="white-space:nowrap;">Validar</button>
+        </div>
+      </div>
+      <button type="button" id="perm-gate-recheck-btn" class="cyber-btn-secondary w-full">
+        Verificar Aprovação Agora
+      </button>
     </div>
   </div>
 
@@ -1515,6 +1561,6 @@
   <script src="/static/js/dropdown.js?v=3.7"></script>
   <script src="/static/js/three-bg.js?v=3.5"></script>
   <script src="/static/js/scanner3d.js?v=3.2"></script>
-  <script src="/static/js/app.js?v=4.4"></script>
+  <script src="/static/js/app.js?v=4.6"></script>
 </body>
 </html>
