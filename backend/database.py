@@ -13,7 +13,19 @@ from .config import DB_PATH, DEFAULT_AVATAR_URI, ADMIN_SECRET_KEY
 def _get_upstash_creds():
     url = (os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL") or "").strip().rstrip("/")
     tok = (os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN") or "").strip()
-    return (url, tok) if (url and tok) else (None, None)
+    if url and tok:
+        return url, tok
+    for suffix_u, suffix_t in (
+        ("_KV_REST_API_URL", "_KV_REST_API_TOKEN"),
+        ("_UPSTASH_REDIS_REST_URL", "_UPSTASH_REDIS_REST_TOKEN"),
+    ):
+        for k, v in os.environ.items():
+            if k.endswith(suffix_u) and v:
+                prefix = k[:-len(suffix_u)]
+                t_val = os.environ.get(prefix + suffix_t, "").strip()
+                if t_val:
+                    return v.strip().rstrip("/"), t_val
+    return None, None
 
 
 def _upstash_cmd(*args):
@@ -925,7 +937,127 @@ def get_admin_metrics():
 # ==========================================================
 # CONFIGURAÇÕES GLOBAIS DO SISTEMA (MOTORES PRINCIPAL E SECUNDÁRIO)
 # ==========================================================
+def _kv_hgetall_dict(redis_key: str) -> Optional[dict]:
+    if not _get_upstash_creds()[0]:
+        return None
+    raw = _upstash_cmd("HGETALL", redis_key)
+    if not isinstance(raw, list):
+        return None
+    out = {}
+    for i in range(0, len(raw) - 1, 2):
+        out[str(raw[i])] = raw[i + 1]
+    return out
+
+
+def _kv_push_setting(key: str, value: str):
+    if _get_upstash_creds()[0]:
+        _upstash_cmd("HSET", "nexus:settings", str(key), str(value))
+
+
+def _kv_pull_settings():
+    kv_data = _kv_hgetall_dict("nexus:settings")
+    if not kv_data:
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    for k, v in kv_data.items():
+        cursor.execute("""
+        INSERT INTO system_settings (key, value, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+        """, (k, str(v), now_str))
+    conn.commit()
+    conn.close()
+
+
+def _kv_push_token_row(row_dict: dict):
+    if not _get_upstash_creds()[0] or not row_dict or not row_dict.get("token"):
+        return
+    payload = {k: row_dict.get(k) for k in (
+        "token", "service", "role", "priority", "is_active", "status",
+        "requests_count", "errors_count", "remaining_credits", "total_credits",
+        "last_checked_at", "last_used_at", "details", "created_at", "low_quota_notified"
+    )}
+    _upstash_cmd("HSET", "nexus:tokens", str(row_dict["token"]), json.dumps(payload, ensure_ascii=False))
+
+
+def _kv_push_token_by_str(token_str: str):
+    if not _get_upstash_creds()[0] or not token_str:
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM api_tokens WHERE token = ?", (token_str,))
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        _kv_push_token_row(dict(row))
+
+
+def _kv_delete_token_str(token_str: str):
+    if _get_upstash_creds()[0] and token_str:
+        _upstash_cmd("HDEL", "nexus:tokens", token_str)
+
+
+def _kv_pull_all_tokens():
+    kv_data = _kv_hgetall_dict("nexus:tokens")
+    if not kv_data:
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    for tok_key, raw_json in kv_data.items():
+        try:
+            d = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
+            if not isinstance(d, dict):
+                continue
+            tok = (d.get("token") or tok_key or "").strip()
+            if not tok:
+                continue
+            cursor.execute("""
+            INSERT INTO api_tokens (
+                token, service, role, priority, is_active, status,
+                requests_count, errors_count, remaining_credits, total_credits,
+                last_checked_at, last_used_at, details, created_at, low_quota_notified
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(token) DO UPDATE SET
+                service = excluded.service,
+                role = excluded.role,
+                priority = excluded.priority,
+                is_active = excluded.is_active,
+                status = excluded.status,
+                requests_count = excluded.requests_count,
+                errors_count = excluded.errors_count,
+                remaining_credits = excluded.remaining_credits,
+                total_credits = excluded.total_credits,
+                last_checked_at = excluded.last_checked_at,
+                last_used_at = excluded.last_used_at,
+                details = excluded.details,
+                low_quota_notified = excluded.low_quota_notified
+            """, (
+                tok,
+                d.get("service") or "scraperapi",
+                d.get("role") or "primary",
+                int(d.get("priority") or 1),
+                int(d.get("is_active") if d.get("is_active") is not None else 1),
+                d.get("status") or "ready",
+                int(d.get("requests_count") or 0),
+                int(d.get("errors_count") or 0),
+                int(d.get("remaining_credits") if d.get("remaining_credits") is not None else -1),
+                int(d.get("total_credits") if d.get("total_credits") is not None else -1),
+                d.get("last_checked_at"),
+                d.get("last_used_at"),
+                d.get("details") or "",
+                d.get("created_at") or datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+                int(d.get("low_quota_notified") or 0),
+            ))
+        except Exception:
+            continue
+    conn.commit()
+    conn.close()
+
+
 def get_system_settings() -> dict:
+    _kv_pull_settings()
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT key, value FROM system_settings")
@@ -944,11 +1076,13 @@ def update_system_setting(key: str, value: str):
     """, (key, value, now_str))
     conn.commit()
     conn.close()
+    _kv_push_setting(key, value)
 
 # ==========================================================
 # POOL DE TOKENS DE API & AUTO-ROTAÇÃO SUPREMA
 # ==========================================================
 def list_api_tokens(service: str = None):
+    _kv_pull_all_tokens()
     conn = get_connection()
     cursor = conn.cursor()
     if service:
@@ -977,11 +1111,13 @@ def add_api_token(token_str: str, service: str = "scraperapi", role: str = "prim
         success = False
     finally:
         conn.close()
+    if success:
+        _kv_push_token_by_str(token_str)
     return success
 
 def add_api_tokens_bulk(tokens_list: list, service: str = "scraperapi", role: str = "primary", priority: int = 1):
     """Insere múltiplos tokens validados no pool automático, ignorando duplicados."""
-    added_count = 0
+    added_tokens = []
     conn = get_connection()
     cursor = conn.cursor()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -996,13 +1132,15 @@ def add_api_tokens_bulk(tokens_list: list, service: str = "scraperapi", role: st
             VALUES (?, ?, ?, ?, 1, 'ready', 0, ?)
             """, (tok, service, role, priority, now_str))
             conn.commit()
-            added_count += 1
+            added_tokens.append(tok)
         except sqlite3.IntegrityError:
             # Token já existe no banco, apenas ignora
             pass
 
     conn.close()
-    return added_count
+    for tok in added_tokens:
+        _kv_push_token_by_str(tok)
+    return len(added_tokens)
 
 def set_token_role_and_priority(token_id: int, role: str, priority: int = 1):
     """Define se uma API/Token é Principal (role='primary') ou Secundária (role='secondary')."""
@@ -1013,8 +1151,12 @@ def set_token_role_and_priority(token_id: int, role: str, priority: int = 1):
     SET role = ?, priority = ?
     WHERE id = ?
     """, (role, priority, token_id))
+    cursor.execute("SELECT token FROM api_tokens WHERE id = ?", (token_id,))
+    row = cursor.fetchone()
     conn.commit()
     conn.close()
+    if row:
+        _kv_push_token_by_str(row["token"])
 
 def update_token_credits(token_str: str, remaining: int, total: int = -1, status: str = "ready", details: str = ""):
     """Atualiza saldo de créditos, status, detalhes e dispara alertas inteligentes de cota baixa/esgotada."""
@@ -1035,6 +1177,7 @@ def update_token_credits(token_str: str, remaining: int, total: int = -1, status
     """, (remaining, total, total, status, now_str, details, remaining, token_str))
     conn.commit()
     conn.close()
+    _kv_push_token_by_str(token_str)
 
     if tok_row:
         check_and_notify_token_quota(
@@ -1049,20 +1192,26 @@ def update_token_credits(token_str: str, remaining: int, total: int = -1, status
 def delete_api_token(token_id: int):
     conn = get_connection()
     cursor = conn.cursor()
+    cursor.execute("SELECT token FROM api_tokens WHERE id = ?", (token_id,))
+    row = cursor.fetchone()
     cursor.execute("DELETE FROM api_tokens WHERE id = ?", (token_id,))
     conn.commit()
     conn.close()
+    if row:
+        _kv_delete_token_str(row["token"])
 
 def toggle_api_token(token_id: int):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT is_active FROM api_tokens WHERE id = ?", (token_id,))
+    cursor.execute("SELECT is_active, token FROM api_tokens WHERE id = ?", (token_id,))
     row = cursor.fetchone()
     if row:
         new_val = 0 if row["is_active"] == 1 else 1
         cursor.execute("UPDATE api_tokens SET is_active = ?, status = 'ready' WHERE id = ?", (new_val, token_id))
         conn.commit()
     conn.close()
+    if row:
+        _kv_push_token_by_str(row["token"])
 
 def get_next_available_token(service: str = "scraperapi", role: str = None, exclude_tokens: list = None) -> Optional[str]:
     """
@@ -1071,6 +1220,7 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
     2. Se role for None ou se o lote 'primary' estiver zerado/esgotado, busca automaticamente do lote 'secondary' (fallover inteligente).
     3. Ordena por prioridade ascendente, créditos disponíveis decrescente e menor contagem de erros.
     """
+    _kv_pull_all_tokens()
     conn = get_connection()
     cursor = conn.cursor()
     exclude_tokens = exclude_tokens or []
