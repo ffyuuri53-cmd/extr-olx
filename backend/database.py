@@ -1221,10 +1221,9 @@ def toggle_api_token(token_id: int):
 
 def get_next_available_token(service: str = "scraperapi", role: str = None, exclude_tokens: list = None) -> Optional[str]:
     """
-    Seleção Inteligente Multicamada de Token:
-    1. Se role for explicitamente informada ('primary' ou 'secondary'), busca respeitando a categoria.
-    2. Se role for None ou se o lote 'primary' estiver zerado/esgotado, busca automaticamente do lote 'secondary' (fallover inteligente).
-    3. Ordena por prioridade ascendente, créditos disponíveis decrescente e menor contagem de erros.
+    Seleção Sequencial Inteligente de Token:
+    1. Usa toda a primeira chave ativa (por prioridade e ordem de cadastro) até a cota acabar.
+    2. Quando a cota da primeira zera ou retorna esgotada, passa automaticamente para a segunda chave (e depois para o lote 'secondary').
     """
     _kv_pull_all_tokens()
     conn = get_connection()
@@ -1233,7 +1232,7 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
     
     placeholders = ",".join("?" for _ in exclude_tokens) if exclude_tokens else "''"
     
-    # 1ª Tentativa: busca respeitando a role ou priorizando 'primary'
+    # 1ª Tentativa: busca respeitando a role ou priorizando 'primary' em ordem sequencial (usa toda a 1ª key antes da 2ª)
     target_role = role or "primary"
     query_primary = f"""
     SELECT token FROM api_tokens 
@@ -1242,10 +1241,7 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
       AND token NOT IN ({placeholders})
     ORDER BY 
       priority ASC,
-      CASE WHEN remaining_credits > 0 THEN 0 ELSE 1 END ASC,
-      remaining_credits DESC,
-      errors_count ASC,
-      requests_count ASC, 
+      created_at ASC,
       id ASC
     LIMIT 1
     """
@@ -1256,7 +1252,7 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
     cursor.execute(query_primary, params)
     row = cursor.fetchone()
     
-    # 2ª Tentativa (Fallover inteligente): Se não especificou role rígida e esgotou primary, busca no secundário
+    # 2ª Tentativa (Fallover inteligente): Se não especificou role rígida e esgotou primary, busca no secundário em ordem sequencial
     if not row and role is None:
         query_fallback = f"""
         SELECT token FROM api_tokens 
@@ -1265,10 +1261,7 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
           AND token NOT IN ({placeholders})
         ORDER BY 
           priority ASC,
-          CASE WHEN remaining_credits > 0 THEN 0 ELSE 1 END ASC,
-          remaining_credits DESC,
-          errors_count ASC,
-          requests_count ASC, 
+          created_at ASC,
           id ASC
         LIMIT 1
         """
@@ -1292,7 +1285,10 @@ def record_token_request(token_str: str, success: bool = True):
     if success:
         cursor.execute("""
         UPDATE api_tokens 
-        SET requests_count = requests_count + 1, last_used_at = ?, status = 'ready'
+        SET requests_count = requests_count + 1,
+            last_used_at = ?,
+            remaining_credits = CASE WHEN remaining_credits > 0 THEN remaining_credits - 1 ELSE remaining_credits END,
+            status = CASE WHEN remaining_credits = 1 THEN 'exhausted' ELSE 'ready' END
         WHERE token = ?
         """, (now_str, token_str))
     else:
@@ -1303,6 +1299,7 @@ def record_token_request(token_str: str, success: bool = True):
         """, (now_str, token_str))
     conn.commit()
     conn.close()
+    _kv_push_token_by_str(token_str)
 
 def mark_token_exhausted(token_str: str, reason: str = "Cota esgotada"):
     conn = get_connection()
@@ -1316,6 +1313,7 @@ def mark_token_exhausted(token_str: str, reason: str = "Cota esgotada"):
     """, (reason[:160], token_str))
     conn.commit()
     conn.close()
+    _kv_push_token_by_str(token_str)
 
     if tok_row:
         service = tok_row["service"] or "scraperapi"

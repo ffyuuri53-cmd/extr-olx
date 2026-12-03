@@ -559,10 +559,19 @@ def fetch_olx_html(target_url: str, prefer_engine: str = None, return_meta: bool
             try:
                 resp = requests.get(SCRAPERAPI_URL, params=payload, headers=headers, timeout=timeout_scraperapi)
                 if resp.status_code in [401, 402, 403, 429]:
-                    reason = f"ScraperAPI HTTP {resp.status_code} (Cota esgotada ou inválida)"
+                    body_low = (resp.text or "").lower()
+                    is_quota_out = resp.status_code in [401, 402, 403] or any(
+                        w in body_low for w in ("credit", "quota", "exhausted", "limit reached", "plan")
+                    )
+                    reason = (
+                        f"ScraperAPI HTTP {resp.status_code} (Cota esgotada ou inválida)"
+                        if is_quota_out
+                        else f"ScraperAPI HTTP {resp.status_code} (Concorrência atingida, rotacionando)"
+                    )
                     if not is_env_key:
                         record_token_request(token, success=False)
-                        mark_token_exhausted(token, reason=reason)
+                        if is_quota_out:
+                            mark_token_exhausted(token, reason=reason)
                     last_err = RuntimeError(reason)
                     continue
 
