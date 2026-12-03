@@ -1242,15 +1242,24 @@
     if (sellerSubmeta) {
       let submeta = rep.location || 'Brasil';
       if (seller.ddd) submeta += ` • DDD (${seller.ddd})`;
-      sellerSubmeta.textContent = submeta;
+      const spanEl = sellerSubmeta.querySelector('span');
+      if (spanEl) {
+        spanEl.textContent = submeta;
+      } else {
+        sellerSubmeta.textContent = submeta;
+      }
     }
-    if (sellerCompletedSales) sellerCompletedSales.textContent = (seller.completed_sales === null || seller.completed_sales === undefined || seller.completed_sales === '') ? '—' : seller.completed_sales;
-    if (sellerCancelledSales) sellerCancelledSales.textContent = (seller.cancelled_sales === null || seller.cancelled_sales === undefined || seller.cancelled_sales === '') ? '—' : seller.cancelled_sales;
-    
+    const setMetricVal = (el, val) => {
+      if (!el) return;
+      const hasVal = !(val === null || val === undefined || val === '');
+      el.textContent = hasVal ? val : 'Sem registro';
+      el.classList.toggle('metric-val--muted', !hasVal);
+    };
+    setMetricVal(sellerCompletedSales, seller.completed_sales);
+    setMetricVal(sellerCancelledSales, seller.cancelled_sales);
+
     const sellerDispatch = document.getElementById('seller-dispatch-time');
-    if (sellerDispatch) {
-      sellerDispatch.textContent = seller.tempo_despacho || 'Não informado';
-    }
+    setMetricVal(sellerDispatch, seller.tempo_despacho);
 
     if (sellerVerifications) {
       if (seller.verified_items && seller.verified_items.length > 0) {
@@ -1264,7 +1273,7 @@
         sellerVerifications.innerHTML = `
           <span class="seller-verified-chip text-muted-chip">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            Não Informado
+            Sem verificações
           </span>
         `;
       }
@@ -1274,12 +1283,33 @@
     const contactBar = document.getElementById('seller-contact-bar');
     const contactNumEl = document.getElementById('seller-contact-number');
     const directWppLink = document.getElementById('seller-direct-wpp-link');
+    const copyPhoneBtn = document.getElementById('btn-copy-seller-phone');
+    const emailPill = document.getElementById('seller-contact-email-pill');
     const contact = seller.contact || (rep.lead_intel && rep.lead_intel.contact);
 
     if (contactBar && contact && contact.has_phone) {
       contactBar.classList.remove('d-none');
       if (contactNumEl) contactNumEl.textContent = contact.phone_formatted;
       if (directWppLink) directWppLink.href = contact.whatsapp_url;
+      if (emailPill) {
+        if (contact.email) {
+          emailPill.textContent = contact.email;
+          emailPill.classList.remove('d-none');
+        } else {
+          emailPill.classList.add('d-none');
+        }
+      }
+      if (copyPhoneBtn) {
+        copyPhoneBtn.onclick = () => {
+          navigator.clipboard?.writeText(contact.phone_formatted || '').then(() => {
+            const lbl = copyPhoneBtn.querySelector('span');
+            if (lbl) {
+              lbl.textContent = 'Copiado!';
+              setTimeout(() => { lbl.textContent = 'Copiar'; }, 1600);
+            }
+          });
+        };
+      }
     } else if (contactBar) {
       contactBar.classList.add('d-none');
     }
