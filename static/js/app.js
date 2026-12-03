@@ -1,5 +1,5 @@
 // Aplicação Principal - OLX Brasil Consultador & Validador Supremo
-(function() {
+(function () {
   // Estado Global
   const state = {
     currentLead: JSON.parse(localStorage.getItem('olx_lead_profile') || 'null'),
@@ -35,7 +35,7 @@
   const FALLBACK_AD_IMG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250"><rect width="400" height="250" fill="#0e1015"/><path d="M160 140 L190 100 L220 130 L250 85 L290 140 Z" fill="#222630"/><circle cx="180" cy="85" r="12" fill="#222630"/><text x="200" y="180" fill="#64748b" font-family="sans-serif" font-size="14" text-anchor="middle">IMAGEM REAL OLX</text></svg>');
 
   // Tratador global de falha de carregamento de imagem com rotação para o proxy seguro
-  window.handleAdImgError = function(img) {
+  window.handleAdImgError = function (img) {
     if (!img) return;
     const original = img.dataset.srcOriginal || img.src;
     if (!img.dataset.proxied && original && (original.includes('img.olx.com.br') || original.includes('olx.com.br'))) {
@@ -62,7 +62,7 @@
           const data = await res.json();
           detail = data.detail || detail;
         }
-      } catch (e) {}
+      } catch (e) { }
       CyberShield.showToast(detail, "error");
       throw new Error(detail);
     }
@@ -146,7 +146,7 @@
           CyberShield.showToast('Acesso aprovado pelo Admin Supremo! Sistema liberado.', 'success');
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Gerenciamento Avançado de Tema Dark / White
@@ -189,7 +189,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vulgo: state.currentLead.vulgo, preferred_theme: theme })
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }
 
@@ -628,7 +628,7 @@
           try {
             const err = JSON.parse(resText);
             errorDetail = err.detail || err.message || errorDetail;
-          } catch (_) {}
+          } catch (_) { }
         } else if (resText && resText.length < 200 && !resText.includes("<html")) {
           errorDetail = resText.trim();
         }
@@ -998,12 +998,12 @@
             <div class="ad-actions-compact-bar">
               ${a.contact && a.contact.has_phone ? `
                 <a href="${(() => {
-                  const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
-                  const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
-                  const sellerTxt = a.seller_name ? (' ' + a.seller_name.split(' ')[0]) : '';
-                  const msg = `Olá${sellerTxt}! Vi seu anúncio "${a.title}" na OLX por ${priceFmt} e tenho interesse. Ainda está disponível?`;
-                  return digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : a.contact.whatsapp_url;
-                })()}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp ad-btn-wpp--number" title="Abrir no WhatsApp">
+            const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
+            const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
+            const sellerTxt = a.seller_name ? (' ' + a.seller_name.split(' ')[0]) : '';
+            const msg = `Olá${sellerTxt}! Vi seu anúncio "${a.title}" na OLX por ${priceFmt} e tenho interesse. Ainda está disponível?`;
+            return digits ? `https://wa.me/${phone55}?text=${encodeURIComponent(msg)}` : a.contact.whatsapp_url;
+          })()}" target="_blank" rel="noopener noreferrer" class="ad-btn-wpp ad-btn-wpp--number" title="Abrir no WhatsApp">
                   <svg class="wpp-hover-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
                   <span class="wpp-num-text">${a.contact.phone_formatted}</span>
                 </a>
@@ -1245,8 +1245,7 @@
       }
     }
     if (sellerSubmeta) {
-      let submeta = rep.location || 'Brasil';
-      if (seller.ddd) submeta += ` • DDD (${seller.ddd})`;
+      const submeta = seller.ddd ? `DDD (${seller.ddd}) • Anunciante OLX` : 'Anunciante OLX';
       const spanEl = sellerSubmeta.querySelector('span');
       if (spanEl) {
         spanEl.textContent = submeta;
@@ -1332,7 +1331,7 @@
 
       if (intel || gemini) {
         aiSection.classList.remove('d-none');
-        
+
         let html = `
           <div class="ai-intel-header-row">
             <div class="ai-intel-title">
@@ -1358,7 +1357,7 @@
             </div>
           `;
 
-          if (intel.contact && intel.contact.has_phone) {
+          if (intel.contact && intel.contact.has_phone && (!contactBar || contactBar.classList.contains('d-none'))) {
             html += `
               <a href="${intel.contact.whatsapp_url}" target="_blank" rel="noopener noreferrer" class="direct-wpp-btn" title="Abrir conversa no WhatsApp">
                 <svg class="wpp-hover-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.177.181-.076.355.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg>
@@ -1463,7 +1462,7 @@
           if (data.unlocked) {
             sessionStorage.setItem('olx_gate_unlocked', '1');
             // Limpa a URL da barra de endereço para manter discrição
-            try { window.history.replaceState(null, '', '/'); } catch (_) {}
+            try { window.history.replaceState(null, '', '/'); } catch (_) { }
             setAdminGateVisible(true, Boolean(state.adminToken));
             if (!state.adminToken) {
               openAdminAuthModal();
@@ -1471,7 +1470,7 @@
             }
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // 2. Se já possui token admin salvo, valida no servidor antes de exibir o botão/aba
@@ -1621,7 +1620,7 @@
           localStorage.setItem(key, JSON.stringify(minimal));
           return true;
         }
-      } catch (_) {}
+      } catch (_) { }
       return false;
     }
   }
@@ -1695,13 +1694,13 @@
     }
 
     const reader = new FileReader();
-    reader.onload = function(evt) {
+    reader.onload = function (evt) {
       const rawData = evt.target.result;
 
       // Otimização inteligente via Canvas para imagem de perfil ultraleve e nítida
       if (file.type !== 'image/svg+xml') {
         const img = new Image();
-        img.onload = function() {
+        img.onload = function () {
           const canvas = document.createElement('canvas');
           const maxDim = 200;
           let w = img.width;
@@ -1723,7 +1722,7 @@
           selectedAvatar = canvas.toDataURL('image/jpeg', 0.82);
           applyUploadedAvatar(file.name);
         };
-        img.onerror = function() {
+        img.onerror = function () {
           selectedAvatar = rawData;
           applyUploadedAvatar(file.name);
         };
@@ -2590,7 +2589,7 @@
       const ovMetrics = ovData.metrics || {};
       const hasOvData = (ovMetrics.total_leads || 0) > 0 || (ovMetrics.total_queries || 0) > 0;
       if (hasOvData) {
-        try { sessionStorage.setItem('olx_admin_ov_cache', JSON.stringify(ovData)); } catch (_) {}
+        try { sessionStorage.setItem('olx_admin_ov_cache', JSON.stringify(ovData)); } catch (_) { }
         renderAdminOverview(ovData);
       } else {
         const cachedOv = sessionStorage.getItem('olx_admin_ov_cache');
@@ -2603,7 +2602,7 @@
         const leadsData = await leadsRes.json();
         const leadsArr = leadsData.leads || [];
         if (leadsArr.length > 0) {
-          try { sessionStorage.setItem('olx_admin_leads_cache', JSON.stringify(leadsArr)); } catch (_) {}
+          try { sessionStorage.setItem('olx_admin_leads_cache', JSON.stringify(leadsArr)); } catch (_) { }
           renderAdminLeads(leadsArr);
         } else {
           const cachedLeads = sessionStorage.getItem('olx_admin_leads_cache');
@@ -2654,13 +2653,13 @@
                 tokensList = retryData.tokens || [];
               }
             }
-          } catch (_) {}
+          } catch (_) { }
         } else {
           try {
             localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(tokensList.map(t => ({
               token: t.token, service: t.service, role: t.role, priority: t.priority
             }))));
-          } catch (_) {}
+          } catch (_) { }
         }
         renderAdminTokens(tokensList);
       }
@@ -2711,7 +2710,7 @@
     }
   }
 
-  window.refreshAdminNow = async function() {
+  window.refreshAdminNow = async function () {
     if (!state.adminToken) return;
     await loadAdminData();
     CyberShield.playSound('click');
@@ -3023,7 +3022,7 @@
     }).join('');
   }
 
-  window.setLeadPermission = async function(leadId, decision, vulgo = '') {
+  window.setLeadPermission = async function (leadId, decision, vulgo = '') {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/leads/${leadId}/permission`, {
@@ -3159,7 +3158,7 @@
   }
 
   // Funções Globais expostas para as ações da tabela Admin com Blindagem
-  window.disconnectLeadItem = async function(leadId) {
+  window.disconnectLeadItem = async function (leadId) {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/leads/${leadId}/disconnect`, {
@@ -3175,7 +3174,7 @@
     }
   };
 
-  window.changeLeadRole = async function(leadId, newRole) {
+  window.changeLeadRole = async function (leadId, newRole) {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/leads/${leadId}/role`, {
@@ -3243,7 +3242,7 @@
             CyberShield.showToast(`[${m.title}] ${m.message}`, m.severity === 'warning' ? 'warning' : 'info');
           });
         }
-      } catch (_) {}
+      } catch (_) { }
     };
     sendBeat();
     state.heartbeatTimer = setInterval(sendBeat, 60000);
@@ -3297,10 +3296,10 @@
           `).join('');
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
-  window.markAllNotificationsRead = async function() {
+  window.markAllNotificationsRead = async function () {
     if (!state.adminToken) return;
     try {
       await fetch('/api/admin/notifications/read', {
@@ -3308,10 +3307,10 @@
         headers: { 'Authorization': `Bearer ${state.adminToken}` }
       });
       loadAdminNotifications();
-    } catch (_) {}
+    } catch (_) { }
   };
 
-  window.clearReadNotifications = async function() {
+  window.clearReadNotifications = async function () {
     if (!state.adminToken) return;
     try {
       await fetch('/api/admin/notifications/clear', {
@@ -3320,7 +3319,7 @@
       });
       loadAdminNotifications();
       CyberShield.showToast('Notificações lidas removidas.', 'success');
-    } catch (_) {}
+    } catch (_) { }
   };
 
   function setAdminBellVisible(visible) {
@@ -3328,7 +3327,7 @@
     if (bell) bell.style.display = visible ? 'flex' : 'none';
   }
 
-  window.toggleAdminNotifPanel = function() {
+  window.toggleAdminNotifPanel = function () {
     // Switch admin subtab to notificações
     const btn = document.querySelector('.admin-subnav-btn[data-sub="notificacoes"]');
     if (btn) btn.click();
@@ -3376,10 +3375,10 @@
           </div>
         `;
       }).join('');
-    } catch (_) {}
+    } catch (_) { }
   }
 
-  window.toggleLeadStatus = async function(leadId) {
+  window.toggleLeadStatus = async function (leadId) {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/leads/${leadId}/toggle-block`, {
@@ -3395,7 +3394,7 @@
     }
   };
 
-  window.deleteLeadItem = async function(leadId) {
+  window.deleteLeadItem = async function (leadId) {
     if (!state.adminToken) return;
     if (!confirm("Deseja realmente remover este lead?")) return;
     try {
@@ -3412,7 +3411,7 @@
     }
   };
 
-  window.deleteHistoryPuxadaItem = async function(puxadaId) {
+  window.deleteHistoryPuxadaItem = async function (puxadaId) {
     if (!state.adminToken) return;
     if (!confirm("Deseja realmente excluir este registro de consulta do histórico?")) return;
     try {
@@ -3431,12 +3430,12 @@
     }
   };
 
-  window.unblockIpAddress = async function(ip) {
+  window.unblockIpAddress = async function (ip) {
     if (!state.adminToken) return;
     try {
       const res = await fetch('/api/admin/security/unblock-ip', {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${state.adminToken}`
         },
@@ -3486,8 +3485,8 @@
       }
 
       const role = t.role || 'primary';
-      const roleBadge = role === 'primary' 
-        ? '<span class="token-role-pill role-primary">PRINCIPAL</span>' 
+      const roleBadge = role === 'primary'
+        ? '<span class="token-role-pill role-primary">PRINCIPAL</span>'
         : '<span class="token-role-pill role-secondary">SECUNDÁRIA</span>';
 
       return `
@@ -3532,14 +3531,14 @@
     }).join('');
   }
 
-  window.toggleApiTokenRole = async function(tokenId, newRole) {
+  window.toggleApiTokenRole = async function (tokenId, newRole) {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/tokens/${tokenId}/set-role`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${state.adminToken}` 
+          'Authorization': `Bearer ${state.adminToken}`
         },
         body: JSON.stringify({ role: newRole, priority: newRole === 'primary' ? 1 : 2 })
       });
@@ -3552,7 +3551,7 @@
     }
   };
 
-  window.checkApiTokenCredits = async function(tokenId) {
+  window.checkApiTokenCredits = async function (tokenId) {
     if (!state.adminToken) return;
     CyberShield.showToast("Auditando saldo do token...", "info");
     try {
@@ -3572,7 +3571,7 @@
     }
   };
 
-  window.toggleApiToken = async function(tokenId) {
+  window.toggleApiToken = async function (tokenId) {
     if (!state.adminToken) return;
     try {
       const res = await fetch(`/api/admin/tokens/${tokenId}/toggle`, {
@@ -3588,7 +3587,7 @@
     }
   };
 
-  window.deleteApiToken = async function(tokenId) {
+  window.deleteApiToken = async function (tokenId) {
     if (!state.adminToken) return;
     if (!confirm("Deseja realmente remover esta chave do pool?")) return;
     try {
@@ -3603,7 +3602,7 @@
             localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(delData.tokens.map(t => ({
               token: t.token, service: t.service, role: t.role, priority: t.priority
             }))));
-          } catch (_) {}
+          } catch (_) { }
         }
         CyberShield.showToast("Chave removida do pool.", "info");
         loadAdminData();
@@ -3745,7 +3744,7 @@
     const selectionModeLabel = document.getElementById('selection-mode-label');
 
     // Função global acessível no escopo para atualizar as sugestões de bairros
-    window.updateNeighborhoodSuggestions = function() {
+    window.updateNeighborhoodSuggestions = function () {
       const activeUf = (state.selectedState && state.selectedState !== 'BR') ? state.selectedState : 'SP';
       if (ufBadge) ufBadge.textContent = activeUf;
 
@@ -3805,8 +3804,8 @@
         const isSelected = (neighborhoodInput && neighborhoodInput.value.trim().toLowerCase() === rawName.toLowerCase());
 
         chip.className = `neighborhood-chip ${isBest ? 'best-choice' : ''} ${isSelected ? 'selected' : ''}`;
-        
-        const badgeSvg = isBest 
+
+        const badgeSvg = isBest
           ? `<svg class="vector-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> Top 1`
           : data.classe;
 
@@ -3851,7 +3850,7 @@
       btnAutoNeighborhood.addEventListener('click', () => {
         state.neighborhoodAutoMode = !state.neighborhoodAutoMode;
         btnAutoNeighborhood.classList.toggle('active', state.neighborhoodAutoMode);
-        
+
         if (state.neighborhoodAutoMode) {
           if (typeof showCyberToast === 'function') {
             showCyberToast("Modo Automático: A melhor escolha de bairro é definida automaticamente!", "success");
@@ -4124,7 +4123,7 @@
               'success'
             );
           }
-        } catch (_) {}
+        } catch (_) { }
       });
     }
     const manualCodeBtn = document.getElementById('admin-manual-code-btn');
@@ -4382,7 +4381,7 @@
         try {
           const res = await fetch('/api/admin/security/block-ip', {
             method: 'POST',
-            headers: { 
+            headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${state.adminToken}`
             },
@@ -4452,12 +4451,12 @@
         try {
           const res = await fetch('/api/admin/tokens', {
             method: 'POST',
-            headers: { 
+            headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${state.adminToken}`
             },
-            body: JSON.stringify({ 
-              token: tokenVal, 
+            body: JSON.stringify({
+              token: tokenVal,
               service: serviceVal,
               role: roleVal,
               priority: roleVal === 'primary' ? 1 : 2
@@ -4476,7 +4475,7 @@
                 localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(data.tokens.map(t => ({
                   token: t.token, service: t.service, role: t.role, priority: t.priority
                 }))));
-              } catch (_) {}
+              } catch (_) { }
               renderAdminTokens(data.tokens);
             }
             loadAdminData();
@@ -4509,12 +4508,12 @@
         try {
           const res = await fetch('/api/admin/tokens/bulk', {
             method: 'POST',
-            headers: { 
+            headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${state.adminToken}`
             },
-            body: JSON.stringify({ 
-              tokens_text: textVal, 
+            body: JSON.stringify({
+              tokens_text: textVal,
               service: serviceVal,
               role: roleVal,
               priority: roleVal === 'primary' ? 1 : 2
@@ -4529,7 +4528,7 @@
                 localStorage.setItem('olx_admin_tokens_backup', JSON.stringify(data.tokens.map(t => ({
                   token: t.token, service: t.service, role: t.role, priority: t.priority
                 }))));
-              } catch (_) {}
+              } catch (_) { }
               renderAdminTokens(data.tokens);
             }
             loadAdminData();
@@ -4573,7 +4572,7 @@
   }
 
   // Função Global de Download Rápido em Alta Resolução
-  window.downloadImageDirectly = async function(imgUrl, fileName, event) {
+  window.downloadImageDirectly = async function (imgUrl, fileName, event) {
     if (event) event.stopPropagation();
     try {
       CyberShield.showToast("Iniciando download HD na máxima qualidade...", "info");
@@ -4605,7 +4604,7 @@
   // ==========================================================
   // PROTOCOLO DE RESTAURAÇÃO & LIMPEZA DO SISTEMA (ADMIN SUPREMO)
   // ==========================================================
-  window.openSystemResetModal = function() {
+  window.openSystemResetModal = function () {
     const modal = document.getElementById('system-reset-prompt-modal');
     const input = document.getElementById('modal-reset-passkey-input');
     if (modal) {
@@ -4619,7 +4618,7 @@
     }
   };
 
-  window.closeSystemResetModal = function() {
+  window.closeSystemResetModal = function () {
     const modal = document.getElementById('system-reset-prompt-modal');
     if (modal) {
       modal.classList.add('hidden');
@@ -4628,7 +4627,7 @@
     }
   };
 
-  window.triggerSystemResetFromInput = function() {
+  window.triggerSystemResetFromInput = function () {
     const input = document.getElementById('admin-reset-passkey-input');
     const passkey = input ? input.value.trim() : '';
     if (!passkey) {
@@ -4639,7 +4638,7 @@
     window.executeSystemReset(passkey);
   };
 
-  window.confirmSystemResetFromModal = function() {
+  window.confirmSystemResetFromModal = function () {
     const input = document.getElementById('modal-reset-passkey-input');
     const passkey = input ? input.value.trim() : '';
     if (!passkey) {
@@ -4651,7 +4650,7 @@
     window.executeSystemReset(passkey);
   };
 
-  window.closeRestorationModal = function() {
+  window.closeRestorationModal = function () {
     const modal = document.getElementById('system-restoration-modal');
     if (modal) {
       modal.classList.add('hidden');
@@ -4663,7 +4662,7 @@
     switchTab('admin');
   };
 
-  window.executeSystemReset = async function(passkey) {
+  window.executeSystemReset = async function (passkey) {
     if (!state.adminToken) {
       CyberShield.showToast("Sessão de Admin expirada. Faça login novamente.", "error");
       return;

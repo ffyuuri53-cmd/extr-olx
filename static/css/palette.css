@@ -1318,3 +1318,170 @@ select option:hover {
   border: 1px solid var(--border-subtle) !important;
   color: var(--neutral-light) !important;
 }
+
+/* ---------- Navbar Labels & Layout Estático Proporcional no Celular ---------- */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+.nav-label-short {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .nav-label-full {
+    display: none;
+  }
+
+  .nav-label-short {
+    display: inline;
+  }
+
+  .top-header {
+    position: relative !important;
+    top: auto !important;
+    flex-wrap: wrap;
+    padding: 0.65rem 0.85rem !important;
+    gap: 0.55rem !important;
+    background: rgba(10, 12, 11, 0.94) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .brand-badge {
+    font-size: 0.9rem !important;
+    letter-spacing: 0.06em;
+  }
+
+  .header-actions {
+    gap: 0.4rem !important;
+  }
+
+  .nav-tabs {
+    order: 3;
+    width: 100%;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding: 0.25rem !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .nav-tab-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 0.55rem 0.35rem !important;
+    font-size: 0.72rem !important;
+    gap: 0.3rem !important;
+    border-radius: 9px !important;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .nav-tab-btn svg {
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .main-wrapper {
+    padding: 0.85rem 0.7rem !important;
+  }
+
+  .validator-result-card {
+    padding: 1rem !important;
+    border-radius: 14px !important;
+  }
+
+  .score-hud-banner {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem !important;
+    padding: 0.85rem 0.95rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  .score-header-label {
+    font-size: 0.64rem !important;
+  }
+
+  .score-number {
+    font-size: 1.85rem !important;
+  }
+
+  .score-max-num {
+    font-size: 0.85rem !important;
+  }
+
+  .verdict-tag {
+    font-size: 0.66rem !important;
+    padding: 0.35rem 0.65rem !important;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .report-title-heading {
+    font-size: 1.15rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .report-price-val {
+    font-size: 1.3rem !important;
+  }
+
+  .report-location-val {
+    font-size: 0.78rem !important;
+  }
+
+  .report-seller-card {
+    padding: 0.95rem !important;
+    border-radius: 14px !important;
+  }
+
+  .seller-header-badge {
+    display: none !important;
+  }
+
+  .seller-display-name {
+    font-size: 1rem !important;
+  }
+
+  .seller-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+
+  .seller-metric-pill {
+    padding: 0.6rem 0.7rem !important;
+  }
+
+  .seller-contact-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.7rem !important;
+    padding: 0.8rem !important;
+  }
+
+  .seller-wpp-btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
+
+@media (hover: none) {
+  .ad-card:hover,
+  .ad-btn-wpp:hover,
+  .direct-wpp-btn:hover,
+  .seller-wpp-btn:hover {
+    transform: none !important;
+  }
+}
