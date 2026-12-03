@@ -923,8 +923,12 @@
     const container = document.getElementById('ads-container');
     state.renderedAds = Array.isArray(ads) ? ads : [];
     const exportBtn = document.getElementById('btn-export-ads-txt');
+    const copyWppListBtn = document.getElementById('btn-copy-ads-whatsapp');
     if (exportBtn) {
       exportBtn.classList.toggle('hidden', state.renderedAds.length === 0);
+    }
+    if (copyWppListBtn) {
+      copyWppListBtn.classList.toggle('hidden', state.renderedAds.length === 0);
     }
     if (!container) return;
 
@@ -1127,85 +1131,114 @@
     });
   }
 
-  function exportAdsToTxt() {
-    const list = (state.renderedAds && state.renderedAds.length > 0) ? state.renderedAds : (state.rawAds || []);
-    if (!list.length) {
-      CyberShield.showToast('Nenhum anúncio carregado para exportar.', 'warning');
-      return;
-    }
-
+  function buildAdsWhatsAppText(list) {
     const now = new Date();
     const pad2 = n => String(n).padStart(2, '0');
     const dateBr = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-    const fileStamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}`;
     const kwEl = document.getElementById('search-keyword');
     const keyword = (kwEl && kwEl.value ? kwEl.value.trim() : '') || 'Extração OLX';
 
-    const withPhone = list.filter(a => a.contact && a.contact.has_phone).length;
-    const withEmail = list.filter(a => a.contact && a.contact.has_email).length;
-
     const lines = [
-      '========================================================================',
-      'NEXUS EXTRACT • LISTA ORGANIZADA DE PRODUTOS & CONTATOS OLX',
-      '========================================================================',
-      `Data/Hora:       ${dateBr}`,
-      `Termo Buscado:   ${keyword}`,
-      `Total Listado:   ${list.length} produto(s)`,
-      `Com WhatsApp:    ${withPhone}`,
-      `Com E-mail:      ${withEmail}`,
-      '========================================================================',
+      `*NEXUS EXTRACT • LISTA DE OFERTAS*`,
+      `🔎 *Busca:* ${keyword} | 📦 *Total:* ${list.length} | 🕒 ${dateBr}`,
       ''
     ];
 
     list.forEach((a, idx) => {
-      const num = pad2(idx + 1);
       const priceFmt = a.price ? `R$ ${Number(a.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Não informado';
       const instFmt = a.installments ? ` (${String(a.installments).replace(/(\d)(sem juros)/i, '$1 $2').replace(/(em até)\s*(\d)/i, '$1 $2')})` : '';
       const salesTxt = (a.sales_completed === 0 || a.is_new_seller) ? '0 vendas' : (a.sales_completed ? `${a.sales_completed} vendas` : 'Não informado');
-      const phoneFmt = (a.contact && a.contact.has_phone && a.contact.phone_formatted) ? a.contact.phone_formatted : 'Não informado';
-      let wppLink = '—';
+      const phoneFmt = (a.contact && a.contact.has_phone && a.contact.phone_formatted) ? a.contact.phone_formatted : '';
+      let wppLink = '';
       if (a.contact && a.contact.has_phone) {
         const digits = String(a.contact.phone_formatted || a.contact.whatsapp_url || '').replace(/\D/g, '');
         const phone55 = digits.startsWith('55') ? digits : ('55' + digits);
-        wppLink = digits ? `https://wa.me/${phone55}` : (a.contact.whatsapp_url || '—');
+        wppLink = digits ? `https://wa.me/${phone55}` : (a.contact.whatsapp_url || '');
       }
-      const emailFmt = (a.contact && a.contact.has_email && a.contact.email) ? a.contact.email : '—';
+      const emailFmt = (a.contact && a.contact.has_email && a.contact.email) ? a.contact.email : '';
       const locFmt = `${a.location || 'Brasil'}${a.date ? ' • ' + a.date : ''}`;
-      const scoreFmt = a.lead_score ? `${a.lead_score}/100` : '—';
+      const scoreFmt = a.lead_score ? `Lead ${a.lead_score}/100 • ` : '';
       const badgeFmt = a.price_badge || 'Na Média';
       const descClean = (a.description || '').replace(/\s+/g, ' ').trim();
 
-      lines.push(`[${num}] ${a.title || 'Anúncio sem título'}`);
-      lines.push('------------------------------------------------------------------------');
-      lines.push(`• Preço:         ${priceFmt}${instFmt}`);
-      lines.push(`• Oportunidade:  Lead ${scoreFmt} | ${badgeFmt}`);
-      lines.push(`• Vendedor:      ${a.seller_name || 'Anunciante'} (${salesTxt})`);
-      lines.push(`• Região/Data:   ${locFmt}`);
-      lines.push(`• WhatsApp/Tel:  ${phoneFmt}`);
-      lines.push(`• Link WhatsApp: ${wppLink}`);
-      if (emailFmt !== '—') lines.push(`• E-mail:        ${emailFmt}`);
-      lines.push(`• Link OLX:      ${a.url || '—'}`);
-      if (descClean) lines.push(`• Descrição:     ${descClean}`);
-      lines.push('========================================================================');
+      lines.push(`*${idx + 1}. ${a.title || 'Anúncio sem título'}*`);
+      lines.push(`💰 *${priceFmt}*${instFmt}`);
+      lines.push(`⭐ ${scoreFmt}${badgeFmt}`);
+      lines.push(`👤 ${a.seller_name || 'Anunciante'} (${salesTxt})`);
+      lines.push(`📍 ${locFmt}`);
+      if (phoneFmt) {
+        lines.push(`📱 *WhatsApp:* ${phoneFmt}`);
+        if (wppLink) lines.push(`💬 ${wppLink}`);
+      }
+      if (emailFmt) lines.push(`📧 ${emailFmt}`);
+      if (a.url) lines.push(`🔗 ${a.url}`);
+      if (descClean) lines.push(`📝 ${descClean}`);
       lines.push('');
     });
 
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+    return lines.join('\n').trim();
+  }
+
+  function getActiveExportAds() {
+    return (state.renderedAds && state.renderedAds.length > 0) ? state.renderedAds : (state.rawAds || []);
+  }
+
+  async function copyAdsForWhatsApp() {
+    const list = getActiveExportAds();
+    if (!list.length) {
+      CyberShield.showToast('Nenhum anúncio carregado para copiar.', 'warning');
+      return;
+    }
+    const text = buildAdsWhatsAppText(list);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      CyberShield.playSound('success');
+      CyberShield.showToast(`Lista pronta copiada (${list.length} itens)! Cole direto no WhatsApp.`, 'success');
+    } catch (_) {
+      CyberShield.showToast('Não foi possível copiar automaticamente. Use "Baixar Lista (.TXT)".', 'error');
+    }
+  }
+
+  function exportAdsToTxt() {
+    const list = getActiveExportAds();
+    if (!list.length) {
+      CyberShield.showToast('Nenhum anúncio carregado para exportar.', 'warning');
+      return;
+    }
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const fileStamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+    const text = buildAdsWhatsAppText(list).replace(/\n/g, '\r\n');
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `nexus-extract-lista-${fileStamp}.txt`;
+    link.download = `nexus-extract-whatsapp-${fileStamp}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     CyberShield.playSound('success');
-    CyberShield.showToast(`Lista .TXT exportada com ${list.length} produto(s)!`, 'success');
+    CyberShield.showToast(`Lista .TXT pronta para WhatsApp baixada (${list.length} itens)!`, 'success');
   }
 
   document.addEventListener('click', (ev) => {
-    const btn = ev.target && ev.target.closest ? ev.target.closest('#btn-export-ads-txt') : null;
-    if (btn) exportAdsToTxt();
+    const btnTxt = ev.target && ev.target.closest ? ev.target.closest('#btn-export-ads-txt') : null;
+    if (btnTxt) exportAdsToTxt();
+    const btnCopyWpp = ev.target && ev.target.closest ? ev.target.closest('#btn-copy-ads-whatsapp') : null;
+    if (btnCopyWpp) copyAdsForWhatsApp();
   });
 
   // Validador de Anúncio Individual
