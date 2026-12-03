@@ -143,7 +143,7 @@
         checkLeadPermissionGate(data.require_lead_approval !== false);
         if (prevPerm === 'pending' && data.lead.permission_status === 'approved') {
           CyberShield.playSound('success');
-          CyberShield.showToast(`Acesso aprovado! Seu código pessoal: ${data.lead.access_code || ''}`, 'success');
+          CyberShield.showToast('Acesso aprovado pelo Admin Supremo! Sistema liberado.', 'success');
         }
       }
     } catch (_) {}
@@ -442,15 +442,8 @@
     }
 
     const codeBox = document.getElementById('my-profile-code-box');
-    const codeEl = document.getElementById('my-profile-access-code');
-    const isAdminUser = (state.currentLead.role === 'supreme_admin' || state.currentLead.role === 'admin_supremo');
-    if (codeBox && codeEl) {
-      if (state.currentLead.access_code && !isAdminUser) {
-        codeEl.textContent = state.currentLead.access_code;
-        codeBox.style.display = 'flex';
-      } else {
-        codeBox.style.display = 'none';
-      }
+    if (codeBox) {
+      codeBox.style.display = 'none';
     }
   }
 
@@ -478,10 +471,10 @@
     const descEl = document.getElementById('perm-gate-desc');
     if (perm === 'rejected') {
       if (titleEl) titleEl.textContent = 'Acesso Recusado';
-      if (descEl) descEl.textContent = `Acesso não autorizado para "${state.currentLead.vulgo}". Se possuir um código válido, insira abaixo.`;
+      if (descEl) descEl.textContent = `Acesso não autorizado para "${state.currentLead.vulgo}". Caso seja o Admin Supremo, insira a Chave Mestra abaixo.`;
     } else {
       if (titleEl) titleEl.textContent = 'Liberação Necessária';
-      if (descEl) descEl.textContent = `Olá, ${state.currentLead.vulgo}. Solicite sua liberação abaixo — após aprovado, seu acesso abre automaticamente com um código exclusivo.`;
+      if (descEl) descEl.textContent = `Olá, ${state.currentLead.vulgo}. Solicite sua liberação abaixo e aguarde o Admin Supremo aprovar seu perfil. Caso seja o Admin Supremo, insira a Chave Mestra.`;
     }
 
     gateModal.classList.remove('hidden');
@@ -490,7 +483,7 @@
     if (!_permPollTimer && perm === 'pending') {
       _permPollTimer = setInterval(() => {
         syncCurrentLeadFromServer();
-      }, 6000);
+      }, 4000);
     }
   }
 
@@ -2980,7 +2973,7 @@
           <td>
             <div style="display:flex;flex-direction:column;gap:0.25rem;">
               <span class="perm-status-pill perm-${perm}">${permLabel}</span>
-              ${isSupAdmin ? '<span class="text-xs text-muted">Acesso Mestre</span>' : (codeStr ? `<code class="perm-code-chip" title="Clique para copiar" onclick="navigator.clipboard && navigator.clipboard.writeText('${codeStr}');CyberShield.showToast('Código ${codeStr} copiado!','success');">${codeStr}</code>` : '<span class="text-xs text-muted">Sem código</span>')}
+              ${isSupAdmin ? '<span class="text-xs text-muted">Acesso Mestre</span>' : (perm === 'approved' ? '<span class="text-xs text-muted">Liberado sem código</span>' : '<span class="text-xs text-muted">Aguardando aprovação</span>')}
             </div>
           </td>
           <td>${l.last_login}</td>
@@ -2996,15 +2989,11 @@
           </td>
           <td>
             <div class="table-actions-cell">
-              ${!isSupAdmin ? (perm !== 'approved' ? `
-                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved', '${safeVulgo}')" title="Aceitar usuário e gerar código pessoal">
+              ${!isSupAdmin && perm !== 'approved' ? `
+                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved', '${safeVulgo}')" title="Aprovar acesso do lead">
                   Aceitar
                 </button>
-              ` : `
-                <button class="btn-table-action" onclick="window.setLeadPermission(${l.id}, 'regenerate', '${safeVulgo}')" title="Gerar novo código pessoal">
-                  Novo Cód.
-                </button>
-              `) : ''}
+              ` : ''}
               ${!isSupAdmin && perm !== 'rejected' ? `
                 <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected', '${safeVulgo}')" title="Recusar acesso do usuário">
                   Recusar
@@ -3043,8 +3032,8 @@
       const data = await res.json();
       if (res.ok && data.success) {
         const l = data.lead || {};
-        if (decision === 'approved' || decision === 'regenerate') {
-          CyberShield.showToast(`Acesso aprovado para ${l.vulgo || vulgo}! Código: ${l.access_code || ''}`, 'success');
+        if (decision === 'approved') {
+          CyberShield.showToast(`Acesso aprovado e liberado para ${l.vulgo || vulgo}!`, 'success');
         } else {
           CyberShield.showToast(`Acesso recusado para ${l.vulgo || vulgo || 'usuário'}.`, 'info');
         }

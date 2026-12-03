@@ -700,10 +700,16 @@ def promote_lead_to_supreme_admin(vulgo: str) -> bool:
             SET role = 'supreme_admin', permission_status = 'approved', access_code = ?, status = 'active'
             WHERE vulgo = ? COLLATE NOCASE
         """, (existing_code, v_clean))
+
+    # Evita perfil duplicado fantasma 'ADMIN_SUPREMO' quando o Admin Supremo usa seu vulgo real
+    if v_clean.upper() != "ADMIN_SUPREMO":
+        cursor.execute("DELETE FROM leads WHERE vulgo = 'ADMIN_SUPREMO' COLLATE NOCASE")
     conn.commit()
     cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
     promoted_row = cursor.fetchone()
     conn.close()
+    if v_clean.upper() != "ADMIN_SUPREMO":
+        _kv_delete_lead("ADMIN_SUPREMO")
     if promoted_row:
         _kv_push_lead(dict(promoted_row))
     return True
