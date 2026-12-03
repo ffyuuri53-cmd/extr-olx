@@ -888,23 +888,32 @@ select option:hover {
 }
 
 .ad-btn-wpp,
-.direct-wpp-btn {
+.direct-wpp-btn,
+.seller-wpp-btn {
+  position: relative;
   flex: 1 1 auto !important;
   min-width: 0 !important;
   height: 36px;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 0.4rem !important;
-  background: var(--volt-lime) !important;
-  color: var(--void-black) !important;
-  border: 1px solid var(--volt-lime) !important;
-  font-size: 0.78rem !important;
+  gap: 0 !important;
+  background: rgba(20, 22, 21, 0.92) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(202, 239, 69, 0.32) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.8rem !important;
   font-weight: 700 !important;
-  border-radius: 8px !important;
-  padding: 0 0.75rem !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  border-radius: 10px !important;
+  padding: 0 0.9rem !important;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -912,15 +921,60 @@ select option:hover {
 }
 
 .direct-wpp-btn {
+  width: 100%;
   height: auto !important;
-  padding: 0.75rem 1.1rem !important;
-  font-size: 0.88rem !important;
+  padding: 0.85rem 1.25rem !important;
+  font-size: 0.92rem !important;
+}
+
+.seller-wpp-btn {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  padding: 0.68rem 1.2rem !important;
+  font-size: 0.86rem !important;
+}
+
+.wpp-hover-icon {
+  width: 0 !important;
+  opacity: 0;
+  margin-right: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  transform: translateX(-6px) scale(0.7);
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.2s ease,
+              margin-right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ad-btn-wpp:not(.ad-btn-wpp--number):not(.ad-btn-wpp-probe) svg,
+.ad-btn-wpp.ad-btn-wpp-probe:not(.ad-btn-wpp--number) svg {
+  margin-right: 0.45rem;
 }
 
 .ad-btn-wpp:hover,
-.direct-wpp-btn:hover {
-  background: var(--volt-lime-hover) !important;
-  box-shadow: var(--volt-lime-glow) !important;
+.direct-wpp-btn:hover,
+.seller-wpp-btn:hover {
+  background: var(--volt-lime) !important;
+  color: var(--void-black) !important;
+  border-color: var(--volt-lime) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(202, 239, 69, 0.28) !important;
+}
+
+.ad-btn-wpp:hover .wpp-hover-icon {
+  width: 15px !important;
+  opacity: 1;
+  margin-right: 0.45rem;
+  transform: translateX(0) scale(1);
+}
+
+.direct-wpp-btn:hover .wpp-hover-icon,
+.seller-wpp-btn:hover .wpp-hover-icon {
+  width: 18px !important;
+  opacity: 1;
+  margin-right: 0.5rem;
+  transform: translateX(0) scale(1);
 }
 
 /* ---------- Banner Diagnóstico & Toasts na Paleta Oficial ---------- */
