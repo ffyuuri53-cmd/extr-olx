@@ -1165,7 +1165,11 @@ def set_token_role_and_priority(token_id: int, role: str, priority: int = 1):
         _kv_push_token_by_str(row["token"])
 
 def update_token_credits(token_str: str, remaining: int, total: int = -1, status: str = "ready", details: str = ""):
-    """Atualiza saldo de créditos, status, detalhes e dispara alertas inteligentes de cota baixa/esgotada."""
+    """Atualiza saldo de créditos, status, detalhes; remove automaticamente se a cota acabou."""
+    if status == "exhausted" or remaining == 0:
+        _purge_exhausted_token(token_str, reason=details or "Cota zerada")
+        return
+
     conn = get_connection()
     cursor = conn.cursor()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -1278,10 +1282,49 @@ def get_next_available_token(service: str = "scraperapi", role: str = None, excl
         
     return None
 
+def _purge_exhausted_token(token_str: str, reason: str = "Cota esgotada"):
+    """Remove automaticamente uma chave sem cota do pool (SQLite + Redis) e notifica o Admin se necessário."""
+    if not token_str:
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, service, role FROM api_tokens WHERE token = ?", (token_str,))
+    tok_row = cursor.fetchone()
+    service = (tok_row["service"] if tok_row and tok_row["service"] else "scraperapi")
+    token_id = tok_row["id"] if tok_row else None
+    cursor.execute("DELETE FROM api_tokens WHERE token = ?", (token_str,))
+    conn.commit()
+    conn.close()
+    _kv_delete_token_str(token_str)
+
+    next_tok = get_next_available_token(service=service)
+    if next_tok:
+        create_admin_notification(
+            notif_type="KEY_AUTO_ROTATED",
+            severity="info",
+            title=f"Chave {service.upper()} esgotada removida automaticamente",
+            message=f"A chave {token_str[:8]}... zerou a cota ({reason}) e foi excluída do pool. O sistema seguiu automaticamente com a chave {next_tok[:8]}... sem interrupções.",
+            service=service,
+            token_id=token_id,
+            dedup_minutes=15
+        )
+    else:
+        create_admin_notification(
+            notif_type="STOCK_DEPLETED",
+            severity="critical",
+            title=f"Sem keys válidas no estoque ({service.upper()})!",
+            message=f"A chave {token_str[:8]}... acabou a cota e foi removida. Não há mais keys válidas de {service.upper()} disponíveis — adicione novas keys com cotas válidas para continuar o processo.",
+            service=service,
+            token_id=token_id,
+            dedup_minutes=10
+        )
+
+
 def record_token_request(token_str: str, success: bool = True):
     conn = get_connection()
     cursor = conn.cursor()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    depleted = False
     if success:
         cursor.execute("""
         UPDATE api_tokens 
@@ -1291,6 +1334,10 @@ def record_token_request(token_str: str, success: bool = True):
             status = CASE WHEN remaining_credits = 1 THEN 'exhausted' ELSE 'ready' END
         WHERE token = ?
         """, (now_str, token_str))
+        cursor.execute("SELECT remaining_credits, status FROM api_tokens WHERE token = ?", (token_str,))
+        r_after = cursor.fetchone()
+        if r_after and (r_after["status"] == "exhausted" or r_after["remaining_credits"] == 0):
+            depleted = True
     else:
         cursor.execute("""
         UPDATE api_tokens 
@@ -1299,47 +1346,13 @@ def record_token_request(token_str: str, success: bool = True):
         """, (now_str, token_str))
     conn.commit()
     conn.close()
-    _kv_push_token_by_str(token_str)
+    if depleted:
+        _purge_exhausted_token(token_str, reason="Cota zerada após uso")
+    else:
+        _kv_push_token_by_str(token_str)
 
 def mark_token_exhausted(token_str: str, reason: str = "Cota esgotada"):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, service, role FROM api_tokens WHERE token = ?", (token_str,))
-    tok_row = cursor.fetchone()
-    cursor.execute("""
-        UPDATE api_tokens
-        SET status = 'exhausted', remaining_credits = 0, details = ?
-        WHERE token = ?
-    """, (reason[:160], token_str))
-    conn.commit()
-    conn.close()
-    _kv_push_token_by_str(token_str)
-
-    if tok_row:
-        service = tok_row["service"] or "scraperapi"
-        token_id = tok_row["id"]
-        next_tok = get_next_available_token(service=service, exclude_tokens=[token_str])
-        if next_tok:
-            create_admin_notification(
-                notif_type="KEY_AUTO_ROTATED",
-                severity="warning",
-                title=f"Chave {service.upper()} esgotada — Auto-rotação executada",
-                message=f"A chave {token_str[:8]}... ({tok_row['role']}) zerou a cota ({reason}). O sistema trocou automaticamente para a chave {next_tok[:8]}... e continuou a operação sem interrupção. Adicione novas chaves ao estoque.",
-                service=service,
-                token_id=token_id,
-                dedup_minutes=15
-            )
-        else:
-            create_admin_notification(
-                notif_type="STOCK_DEPLETED",
-                severity="critical",
-                title=f"CRÍTICO: Estoque de chaves {service.upper()} esgotado!",
-                message=f"A chave {token_str[:8]}... zerou e NÃO há outras chaves disponíveis no estoque para {service.upper()}. Reabasteça imediatamente no Painel Supremo.",
-                service=service,
-                token_id=token_id,
-                dedup_minutes=10
-            )
-        check_service_stock_level(service)
+    _purge_exhausted_token(token_str, reason=reason)
 
 
 def create_admin_notification(

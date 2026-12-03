@@ -1541,3 +1541,185 @@ body {
 .ads-quick-control-bar {
   margin-bottom: 1.35rem !important;
 }
+
+/* ---------- Central de Notificações & Saúde do Estoque (Paleta Unificada) ---------- */
+.stock-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+
+.stock-health-card {
+  background: var(--surface-dark) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 0.95rem 1.15rem !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.stock-health-card.health-healthy {
+  border-color: rgba(202, 239, 69, 0.3) !important;
+}
+
+.stock-health-card.health-warning {
+  border-color: rgba(245, 158, 11, 0.38) !important;
+}
+
+.stock-health-card.health-critical {
+  border-color: rgba(239, 68, 68, 0.45) !important;
+}
+
+.stock-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stock-svc-name {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FFFFFF;
+}
+
+.stock-health-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+}
+
+.stock-health-pill.health-healthy {
+  background: rgba(202, 239, 69, 0.14);
+  color: #CAEF45;
+  border: 1px solid rgba(202, 239, 69, 0.35);
+}
+
+.stock-health-pill.health-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.stock-health-pill.health-critical {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.stock-card-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: #D4D4D4;
+  flex-wrap: wrap;
+}
+
+.stock-svc-credits {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #CAEF45;
+}
+
+.admin-notifications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.admin-notif-item {
+  background: var(--surface-dark) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-left: 3px solid rgba(202, 239, 69, 0.55) !important;
+  border-radius: 12px !important;
+  padding: 0.9rem 1.1rem !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-notif-item:hover {
+  background: rgba(32, 35, 34, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-notif-item.severity-warning {
+  border-left-color: #f59e0b !important;
+}
+
+.admin-notif-item.severity-critical {
+  border-left-color: #ef4444 !important;
+}
+
+.admin-notif-item.read {
+  opacity: 0.72;
+}
+
+.admin-notif-item .notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.notif-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.notif-title-group strong {
+  font-size: 0.88rem;
+  color: #FFFFFF;
+}
+
+.notif-sev-pill {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+
+.notif-sev-pill.sev-info,
+.notif-sev-pill.sev-success {
+  background: rgba(202, 239, 69, 0.12);
+  color: #CAEF45;
+  border: 1px solid rgba(202, 239, 69, 0.3);
+}
+
+.notif-sev-pill.sev-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.notif-sev-pill.sev-critical {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+.admin-notif-item .notif-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #737373;
+}
+
+.admin-notif-item .notif-body {
+  font-size: 0.82rem;
+  color: #B8BDBB;
+  line-height: 1.5;
+}

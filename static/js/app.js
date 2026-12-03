@@ -3407,15 +3407,27 @@
               <div class="modern-empty-desc">Alertas de cotas baixas, rotação automática de chaves e eventos críticos aparecerão aqui em tempo real.</div>
             </div>`;
         } else {
-          listEl.innerHTML = notifs.map(n => `
-            <div class="admin-notif-item ${n.read_at ? 'read' : 'unread'} severity-${n.severity || 'info'}">
-              <div class="notif-header">
-                <strong>${n.title}</strong>
-                <span class="notif-time">${n.created_at || ''}</span>
+          const sevMeta = {
+            critical: { label: 'CRÍTICO', cls: 'sev-critical' },
+            warning: { label: 'ATENÇÃO', cls: 'sev-warning' },
+            info: { label: 'SISTEMA', cls: 'sev-info' },
+            success: { label: 'SUCESSO', cls: 'sev-success' }
+          };
+          listEl.innerHTML = notifs.map(n => {
+            const sev = sevMeta[n.severity] || sevMeta.info;
+            return `
+              <div class="admin-notif-item ${n.read_at ? 'read' : 'unread'} severity-${n.severity || 'info'}">
+                <div class="notif-header">
+                  <div class="notif-title-group">
+                    <span class="notif-sev-pill ${sev.cls}">${sev.label}</span>
+                    <strong>${n.title}</strong>
+                  </div>
+                  <span class="notif-time">${n.created_at || ''}</span>
+                </div>
+                <div class="notif-body">${n.message}</div>
               </div>
-              <div class="notif-body">${n.message}</div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
     } catch (_) { }
@@ -3470,30 +3482,47 @@
       const hud = document.getElementById('admin-token-stock-hud');
       if (!hud) return;
 
-      const servicesMap = stock.services || stock.by_service || {};
-      const services = Object.keys(servicesMap);
-      if (services.length === 0) {
+      const servicesArr = Array.isArray(stock.by_service)
+        ? stock.by_service
+        : (stock.services && typeof stock.services === 'object' ? Object.values(stock.services) : []);
+
+      if (servicesArr.length === 0) {
         const total = stock.total_tokens || 0;
         const ready = stock.ready_tokens || 0;
-        const exhausted = stock.exhausted_tokens || 0;
-        const health = ready > 0 ? 'healthy' : (total > 0 ? 'critical' : 'warning');
+        const credits = stock.total_known_credits || 0;
+        const health = ready > 0 ? 'healthy' : 'critical';
+        const statusTxt = ready > 0 ? 'OPERACIONAL' : 'SEM KEYS VÁLIDAS';
         hud.innerHTML = `
           <div class="stock-health-card health-${health}">
-            <div class="stock-svc-name">POOL GERAL DE TOKENS</div>
-            <div class="stock-svc-counts">${ready} prontas / ${total} total</div>
-            <div class="stock-svc-credits">Esgotadas: ${exhausted}</div>
+            <div class="stock-card-top">
+              <span class="stock-svc-name">POOL GERAL DE TOKENS</span>
+              <span class="stock-health-pill health-${health}">${statusTxt}</span>
+            </div>
+            <div class="stock-card-stats">
+              <span><strong>${ready}</strong> prontas / ${total} cadastradas</span>
+              <span class="stock-svc-credits">${credits > 0 ? credits.toLocaleString('pt-BR') + ' créditos' : 'Adicione novas keys com cota'}</span>
+            </div>
           </div>
         `;
         return;
       }
-      hud.innerHTML = services.map(svc => {
-        const s = servicesMap[svc];
-        const health = s.health || ((s.ready || 0) > 0 ? 'healthy' : 'critical');
+      hud.innerHTML = servicesArr.map(s => {
+        const svcName = (s.service || 'scraperapi').toUpperCase();
+        const ready = s.ready || 0;
+        const total = s.total || 0;
+        const credits = s.known_credits !== undefined ? s.known_credits : (s.total_credits || 0);
+        const health = ready === 0 ? 'critical' : ((ready <= 1 || (s.low_quota || 0) > 0) ? 'warning' : 'healthy');
+        const statusTxt = health === 'healthy' ? 'SAUDÁVEL' : (health === 'warning' ? 'ESTOQUE BAIXO' : 'SEM KEYS VÁLIDAS');
         return `
           <div class="stock-health-card health-${health}">
-            <div class="stock-svc-name">${svc.toUpperCase()}</div>
-            <div class="stock-svc-counts">${s.ready || 0} prontas / ${s.total || 0} total</div>
-            <div class="stock-svc-credits">Créditos: ${(s.total_credits >= 0 ? s.total_credits.toLocaleString('pt-BR') : 'N/D')}</div>
+            <div class="stock-card-top">
+              <span class="stock-svc-name">${svcName}</span>
+              <span class="stock-health-pill health-${health}">${statusTxt}</span>
+            </div>
+            <div class="stock-card-stats">
+              <span><strong>${ready}</strong> prontas / ${total} ativas</span>
+              <span class="stock-svc-credits">${credits > 0 ? credits.toLocaleString('pt-BR') + ' créditos restantes' : 'Saldo aguardando auditoria'}</span>
+            </div>
           </div>
         `;
       }).join('');
