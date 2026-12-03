@@ -738,22 +738,30 @@ select option:hover {
 }
 
 .ad-3d-card.ad-card-compact {
-  border-radius: 14px !important;
+  border-radius: 16px !important;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .ad-3d-card.ad-card-compact .ad-card-media {
-  height: 160px !important;
+  height: 168px !important;
 }
 
 .ad-3d-card.ad-card-compact .ad-card-body {
-  padding: 1rem !important;
-  gap: 0.65rem !important;
+  padding: 1.15rem !important;
+  gap: 0.85rem !important;
   display: flex;
   flex-direction: column;
   flex: 1;
+}
+
+.ad-card-header-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ad-3d-card.ad-card-compact .ad-price-section {
@@ -773,12 +781,13 @@ select option:hover {
 .ad-3d-card.ad-card-compact .ad-meta-info {
   background: var(--surface-dark) !important;
   border: 1px solid var(--border-subtle) !important;
-  border-radius: 8px !important;
-  padding: 0.55rem 0.7rem !important;
+  border-radius: 10px !important;
+  padding: 0.65rem 0.8rem !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.35rem !important;
-  margin: 0 !important;
+  gap: 0.42rem !important;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
 }
 
 .ad-3d-card.ad-card-compact .ad-meta-row {
@@ -852,15 +861,17 @@ select option:hover {
 }
 
 .ads-grid {
-  gap: 1.15rem !important;
+  gap: 1.5rem !important;
+  margin-top: 1.35rem !important;
 }
 
 .ad-actions-compact-bar {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  margin-top: auto;
-  padding-top: 0.45rem;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ad-btn-icon,
@@ -1484,4 +1495,49 @@ body {
   .seller-wpp-btn:hover {
     transform: none !important;
   }
+}
+
+/* ---------- Barra do Feed & Botão Baixar Lista (.TXT) ---------- */
+.feed-header-row {
+  gap: 0.75rem;
+  margin-bottom: 1rem !important;
+  flex-wrap: wrap;
+}
+
+.feed-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.btn-export-txt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9px;
+  background: rgba(202, 239, 69, 0.12);
+  border: 1px solid rgba(202, 239, 69, 0.38);
+  color: #CAEF45;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-export-txt:hover {
+  background: #CAEF45;
+  color: #000000;
+  border-color: #CAEF45;
+  box-shadow: 0 4px 16px rgba(202, 239, 69, 0.25);
+}
+
+.search-diagnostic-banner {
+  margin-bottom: 1.25rem !important;
+}
+
+.ads-quick-control-bar {
+  margin-bottom: 1.35rem !important;
 }
