@@ -512,9 +512,16 @@ async def handle_update_profile(request: Request, payload: Optional[UpdateProfil
 
 # Dados do Lead Atual
 @app.get("/api/auth/me")
-async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Header(None), x_access_code: Optional[str] = Header(None)):
+async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Header(None), x_access_code: Optional[str] = Header(None), authorization: Optional[str] = Header(None)):
     if not x_lead_vulgo:
         raise HTTPException(status_code=401, detail="Não identificado.")
+
+    admin_sess = None
+    if authorization:
+        tok = authorization.replace("Bearer ", "").strip()
+        sess = verify_session_token(tok)
+        if sess and sess.get("role") == "admin_supremo":
+            admin_sess = sess
 
     lead = get_lead_by_vulgo(x_lead_vulgo)
     if not lead:
@@ -529,8 +536,17 @@ async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Heade
     if lead["status"] == "blocked":
         raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
 
+    if admin_sess and lead.get("role") not in ("supreme_admin", "admin_supremo"):
+        promote_lead_to_supreme_admin(x_lead_vulgo)
+        lead = get_lead_by_vulgo(x_lead_vulgo) or lead
+
+    is_supreme = lead.get("role") in ("supreme_admin", "admin_supremo")
     sys_cfg = get_system_settings()
-    return {"lead": lead, "require_lead_approval": sys_cfg.get("require_lead_approval", "1") == "1"}
+    resp = {"lead": lead, "require_lead_approval": sys_cfg.get("require_lead_approval", "1") == "1"}
+    if is_supreme:
+        resp["is_supreme_admin"] = True
+        resp["admin_token"] = generate_session_token(lead["vulgo"], role="admin_supremo")
+    return resp
 
 def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optional[str] = None):
     """Bloqueia buscas/validações para usuários não aprovados quando require_lead_approval='1'."""

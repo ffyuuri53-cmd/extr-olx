@@ -3,7 +3,7 @@
   // Estado Global
   const state = {
     currentLead: JSON.parse(localStorage.getItem('olx_lead_profile') || 'null'),
-    adminToken: sessionStorage.getItem('olx_admin_token') || null,
+    adminToken: sessionStorage.getItem('olx_admin_token') || localStorage.getItem('olx_admin_token') || null,
     states: [],
     cities: {},
     categories: [],
@@ -112,6 +112,9 @@
       if (state.currentLead.access_code) {
         headers['X-Access-Code'] = state.currentLead.access_code;
       }
+      if (state.adminToken) {
+        headers['Authorization'] = `Bearer ${state.adminToken}`;
+      }
       const res = await fetch('/api/auth/me', { headers });
       if (res.status === 403) {
         state.currentLead = null;
@@ -126,6 +129,13 @@
         const prevPerm = state.currentLead.permission_status;
         state.currentLead = data.lead;
         safeSetLocalStorage('olx_lead_profile', data.lead);
+        if (data.is_supreme_admin && data.admin_token) {
+          state.adminToken = data.admin_token;
+          sessionStorage.setItem('olx_admin_token', data.admin_token);
+          localStorage.setItem('olx_admin_token', data.admin_token);
+          sessionStorage.setItem('olx_gate_unlocked', '1');
+          setAdminGateVisible(true, true);
+        }
         if (data.lead.preferred_theme) {
           applyTheme(data.lead.preferred_theme, false);
         }
@@ -514,6 +524,7 @@
       if (data.is_supreme_admin && data.admin_token) {
         state.adminToken = data.admin_token;
         sessionStorage.setItem('olx_admin_token', data.admin_token);
+        localStorage.setItem('olx_admin_token', data.admin_token);
         sessionStorage.setItem('olx_gate_unlocked', '1');
         setAdminGateVisible(true, true);
       }
@@ -1476,10 +1487,21 @@
           setAdminGateVisible(true, true);
           return gateJustOpened;
         }
-      } catch (_) {}
+        if (checkRes.status !== 401 && checkRes.status !== 403) {
+          // Falha transitória de rede/servidor: mantém sessão atual sem rebaixar o Admin
+          sessionStorage.setItem('olx_gate_unlocked', '1');
+          setAdminGateVisible(true, true);
+          return gateJustOpened;
+        }
+      } catch (_) {
+        sessionStorage.setItem('olx_gate_unlocked', '1');
+        setAdminGateVisible(true, true);
+        return gateJustOpened;
+      }
       // Token inválido ou expirado: revoga e oculta completamente
       state.adminToken = null;
       sessionStorage.removeItem('olx_admin_token');
+      localStorage.removeItem('olx_admin_token');
       sessionStorage.removeItem('olx_gate_unlocked');
     }
 
@@ -1633,6 +1655,13 @@
     } else {
       if (vulgoInput) vulgoInput.value = '';
       selectedAvatar = selectedAvatar || defaultAvatar;
+    }
+
+    const recoveryBox = document.getElementById('profile-code-recovery-box');
+    if (recoveryBox) {
+      const isApproved = state.currentLead && state.currentLead.permission_status === 'approved';
+      const isSupreme = Boolean(state.adminToken) || (state.currentLead && (state.currentLead.role === 'supreme_admin' || state.currentLead.role === 'admin_supremo'));
+      recoveryBox.style.display = (isApproved || isSupreme) ? 'none' : '';
     }
 
     if (preview) preview.src = selectedAvatar;
@@ -2497,6 +2526,7 @@
       const data = await res.json();
       state.adminToken = data.admin_token;
       sessionStorage.setItem('olx_admin_token', data.admin_token);
+      localStorage.setItem('olx_admin_token', data.admin_token);
       sessionStorage.setItem('olx_gate_unlocked', '1');
       if (data.lead) {
         state.currentLead = data.lead;
@@ -2709,6 +2739,7 @@
     stopAdminAutoSync();
     state.adminToken = null;
     sessionStorage.removeItem('olx_admin_token');
+    localStorage.removeItem('olx_admin_token');
     sessionStorage.removeItem('olx_gate_unlocked');
     setAdminGateVisible(false, false);
     const guard = document.getElementById('admin-auth-guard');
