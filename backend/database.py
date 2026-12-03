@@ -1671,9 +1671,11 @@ def reset_system_all_data() -> dict:
 
 def set_lead_permission(lead_id: int, decision: str, vulgo: str = "") -> Optional[dict]:
     """Aprova, recusa ou regenera o código de acesso pessoal de um lead específico."""
+    v_clean = (vulgo or "").strip()
+    if v_clean:
+        _kv_pull_lead(v_clean)
     conn = get_connection()
     cursor = conn.cursor()
-    v_clean = (vulgo or "").strip()
     row = None
     if v_clean:
         cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))

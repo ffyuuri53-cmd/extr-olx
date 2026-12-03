@@ -3,6 +3,7 @@
   // Estado Global
   const state = {
     currentLead: JSON.parse(localStorage.getItem('olx_lead_profile') || 'null'),
+    leadToken: localStorage.getItem('olx_lead_token') || null,
     adminToken: sessionStorage.getItem('olx_admin_token') || localStorage.getItem('olx_admin_token') || null,
     states: [],
     cities: {},
@@ -48,12 +49,26 @@
     }
   };
 
-  // Helpers de Requisição com Headers de Segurança
-  async function apiFetch(endpoint, options = {}) {
-    options.headers = options.headers || {};
+  // Helpers de Requisição com Headers de Segurança (UTF-8 seguro + Token Assinado)
+  function buildLeadHeaders(extra = {}) {
+    const h = { ...extra };
     if (state.currentLead && state.currentLead.vulgo) {
-      options.headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
+      const v = String(state.currentLead.vulgo);
+      // Evita corrupção ISO-8859-1 em fetch() quando o vulgo contém acentos
+      h['X-Lead-Vulgo'] = /^[\x20-\x7E]+$/.test(v) ? v : encodeURIComponent(v);
+      h['X-Lead-Vulgo-Enc'] = encodeURIComponent(v);
     }
+    if (state.leadToken) {
+      h['X-Lead-Token'] = state.leadToken;
+    }
+    if (state.adminToken && !h['Authorization']) {
+      h['Authorization'] = `Bearer ${state.adminToken}`;
+    }
+    return h;
+  }
+
+  async function apiFetch(endpoint, options = {}) {
+    options.headers = buildLeadHeaders(options.headers || {});
     const res = await fetch(endpoint, options);
     if (res.status === 403) {
       let detail = "Acesso Bloqueado pelo Supremo.";
@@ -65,6 +80,7 @@
         }
       } catch (e) { }
       CyberShield.showToast(detail, "error");
+      syncCurrentLeadFromServer();
       throw new Error(detail);
     }
     return res;
@@ -109,17 +125,16 @@
   async function syncCurrentLeadFromServer() {
     if (!state.currentLead || !state.currentLead.vulgo) return;
     try {
-      const headers = { 'X-Lead-Vulgo': state.currentLead.vulgo };
+      const headers = buildLeadHeaders();
       if (state.currentLead.access_code) {
         headers['X-Access-Code'] = state.currentLead.access_code;
-      }
-      if (state.adminToken) {
-        headers['Authorization'] = `Bearer ${state.adminToken}`;
       }
       const res = await fetch('/api/auth/me', { headers });
       if (res.status === 403) {
         state.currentLead = null;
+        state.leadToken = null;
         localStorage.removeItem('olx_lead_profile');
+        localStorage.removeItem('olx_lead_token');
         CyberShield.showToast("Seu acesso foi bloqueado pelo Admin Supremo.", "error");
         openProfileModal(true);
         return;
@@ -130,6 +145,13 @@
         const prevPerm = state.currentLead.permission_status;
         state.currentLead = data.lead;
         safeSetLocalStorage('olx_lead_profile', data.lead);
+        if (data.lead_token) {
+          state.leadToken = data.lead_token;
+          localStorage.setItem('olx_lead_token', data.lead_token);
+        } else if (data.lead.permission_status !== 'approved' && data.lead.role !== 'supreme_admin') {
+          state.leadToken = null;
+          localStorage.removeItem('olx_lead_token');
+        }
         if (data.is_supreme_admin && data.admin_token) {
           state.adminToken = data.admin_token;
           sessionStorage.setItem('olx_admin_token', data.admin_token);

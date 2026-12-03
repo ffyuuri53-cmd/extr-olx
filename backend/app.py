@@ -511,9 +511,28 @@ async def handle_update_profile(request: Request, payload: Optional[UpdateProfil
         raise HTTPException(status_code=500, detail=f"Erro ao salvar perfil: {str(e)}")
 
 # Dados do Lead Atual
+def _decode_vulgo(x_lead_vulgo: Optional[str], x_lead_vulgo_enc: Optional[str] = None) -> str:
+    if x_lead_vulgo_enc:
+        try:
+            from urllib.parse import unquote
+            dec = unquote(x_lead_vulgo_enc).strip()
+            if dec:
+                return dec
+        except Exception:
+            pass
+    return (x_lead_vulgo or "").strip()
+
+
 @app.get("/api/auth/me")
-async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Header(None), x_access_code: Optional[str] = Header(None), authorization: Optional[str] = Header(None)):
-    if not x_lead_vulgo:
+async def get_current_lead(
+    request: Request,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+    x_access_code: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    if not resolved_vulgo:
         raise HTTPException(status_code=401, detail="Não identificado.")
 
     admin_sess = None
@@ -523,13 +542,13 @@ async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Heade
         if sess and sess.get("role") == "admin_supremo":
             admin_sess = sess
 
-    lead = get_lead_by_vulgo(x_lead_vulgo)
+    lead = get_lead_by_vulgo(resolved_vulgo)
     if not lead:
-        if is_lead_blocked(x_lead_vulgo):
+        if is_lead_blocked(resolved_vulgo):
             raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
         client_ip = request.client.host if request.client else "127.0.0.1"
         ua = request.headers.get("user-agent", "")
-        lead = get_or_create_lead(x_lead_vulgo, DEFAULT_AVATAR_URI, ip=client_ip, user_agent=ua, access_code=x_access_code or "")
+        lead = get_or_create_lead(resolved_vulgo, DEFAULT_AVATAR_URI, ip=client_ip, user_agent=ua, access_code=x_access_code or "")
         if not lead:
             raise HTTPException(status_code=404, detail="Lead não encontrado.")
 
@@ -537,8 +556,8 @@ async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Heade
         raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
 
     if admin_sess and lead.get("role") not in ("supreme_admin", "admin_supremo"):
-        promote_lead_to_supreme_admin(x_lead_vulgo)
-        lead = get_lead_by_vulgo(x_lead_vulgo) or lead
+        promote_lead_to_supreme_admin(resolved_vulgo)
+        lead = get_lead_by_vulgo(resolved_vulgo) or lead
 
     is_supreme = lead.get("role") in ("supreme_admin", "admin_supremo")
     sys_cfg = get_system_settings()
@@ -546,9 +565,11 @@ async def get_current_lead(request: Request, x_lead_vulgo: Optional[str] = Heade
     if is_supreme:
         resp["is_supreme_admin"] = True
         resp["admin_token"] = generate_session_token(lead["vulgo"], role="admin_supremo")
+    if is_supreme or lead.get("permission_status") == "approved":
+        resp["lead_token"] = generate_session_token(lead["vulgo"], role="lead_approved")
     return resp
 
-def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optional[str] = None):
+def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optional[str] = None, x_lead_token: Optional[str] = None):
     """Bloqueia buscas/validações para usuários não aprovados quando require_lead_approval='1'."""
     if authorization:
         tok = authorization.replace("Bearer ", "").strip()
@@ -560,24 +581,45 @@ def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optiona
         return
     if not x_lead_vulgo:
         raise HTTPException(status_code=403, detail="Identifique-se e aguarde aprovação do Admin Supremo.")
+
     lead = get_lead_by_vulgo(x_lead_vulgo)
+    if lead:
+        if lead.get("status") == "blocked":
+            raise HTTPException(status_code=403, detail="Seu acesso está BLOQUEADO pelo Admin Supremo.")
+        if lead.get("role") in ("supreme_admin", "admin_supremo"):
+            return
+        perm = lead.get("permission_status") or "pending"
+        if perm == "rejected":
+            raise HTTPException(status_code=403, detail="Seu acesso foi recusado pelo Admin Supremo.")
+        if perm == "approved":
+            return
+
+    if x_lead_token:
+        lt_sess = verify_session_token(x_lead_token.strip())
+        if lt_sess and lt_sess.get("role") == "lead_approved":
+            if (lt_sess.get("vulgo") or "").strip().lower() == x_lead_vulgo.strip().lower():
+                if not is_lead_blocked(x_lead_vulgo):
+                    return
+
     if not lead:
         raise HTTPException(status_code=403, detail="Acesso pendente de aprovação pelo Admin Supremo.")
-    if lead.get("role") in ("supreme_admin", "admin_supremo"):
-        return
-    perm = lead.get("permission_status") or "pending"
-    if perm == "rejected":
-        raise HTTPException(status_code=403, detail="Seu acesso foi recusado pelo Admin Supremo.")
-    if perm != "approved":
-        raise HTTPException(status_code=403, detail="Seu acesso está aguardando aprovação do Admin Supremo.")
+    raise HTTPException(status_code=403, detail="Seu acesso está aguardando aprovação do Admin Supremo.")
 
 # Consultador OLX Brasil (Busca com Filtros Avançados e Cálculo de Preço Médio)
 @app.api_route("/api/search", methods=["GET", "POST", "OPTIONS"])
 @app.api_route("/api/search/", methods=["GET", "POST", "OPTIONS"])
-async def search_olx(request: Request, payload: Optional[SearchPayload] = None, x_lead_vulgo: Optional[str] = Header(None), authorization: Optional[str] = Header(None)):
+async def search_olx(
+    request: Request,
+    payload: Optional[SearchPayload] = None,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+    x_lead_token: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
     if request.method == "OPTIONS":
         return Response(status_code=200)
-    _enforce_lead_permission(x_lead_vulgo, authorization)
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    _enforce_lead_permission(resolved_vulgo, authorization, x_lead_token)
 
     # Se for GET ou payload vazio, extrai parâmetros da query string
     if payload is None:
@@ -688,13 +730,21 @@ async def search_olx(request: Request, payload: Optional[SearchPayload] = None, 
 
 # Validador de Anúncio Individual OLX Brasil
 @app.post("/api/validate-ad")
-async def validate_ad(payload: ValidateAdPayload, request: Request, x_lead_vulgo: Optional[str] = Header(None), authorization: Optional[str] = Header(None)):
-    _enforce_lead_permission(x_lead_vulgo, authorization)
+async def validate_ad(
+    payload: ValidateAdPayload,
+    request: Request,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+    x_lead_token: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    _enforce_lead_permission(resolved_vulgo, authorization, x_lead_token)
     lead = None
-    if x_lead_vulgo:
-        if is_lead_blocked(x_lead_vulgo):
+    if resolved_vulgo:
+        if is_lead_blocked(resolved_vulgo):
             raise HTTPException(status_code=403, detail="Acesso bloqueado.")
-        lead = get_lead_by_vulgo(x_lead_vulgo)
+        lead = get_lead_by_vulgo(resolved_vulgo)
 
     client_ip = request.client.host if request.client else "127.0.0.1"
     ad_url = payload.ad_url.strip()
