@@ -215,6 +215,11 @@
       }).catch(() => { });
     }
 
+    const themeLabelEl = document.getElementById('profile-stat-theme');
+    if (themeLabelEl) {
+      themeLabelEl.textContent = theme === 'white' ? 'Claro' : 'Escuro';
+    }
+
     const isLight = theme === 'white';
     const tickColor = isLight ? '#52525B' : '#A1A1AA';
     const gridColor = isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(255, 255, 255, 0.05)';
@@ -1750,6 +1755,7 @@
     if (headingEl) headingEl.textContent = meta.heading;
 
     if (tabId === 'perfil') {
+      loadMyProfileStats();
       loadMyHistory();
     } else if (tabId === 'admin') {
       const guard = document.getElementById('admin-auth-guard');
@@ -1780,6 +1786,54 @@
     CyberShield.playSound('click');
   }
 
+  // Carrega métricas reais e sincronizadas da conta do usuário
+  async function loadMyProfileStats() {
+    if (!state.currentLead || !state.currentLead.vulgo) return;
+    try {
+      const res = await apiFetch('/api/lead/my-stats');
+      if (!res.ok) return;
+      const data = await res.json();
+      const s = data.stats || {};
+
+      const cats = (state.categories && state.categories.length) ? state.categories : DEFAULT_CATEGORIES;
+      const favCatId = s.favorite_category || '';
+      const favCatObj = cats.find(c => c.id === favCatId);
+      const favCatName = favCatObj ? favCatObj.name : (favCatId === 'todas' ? 'Todas as Categorias' : (favCatId || 'Nenhuma ainda'));
+
+      const themeTxt = (s.preferred_theme || (document.body.classList.contains('theme-white') ? 'white' : 'dark')) === 'white' ? 'Claro' : 'Escuro';
+      const lastAccess = s.last_access || 'Agora';
+      const today = Number(s.searches_today || 0);
+      const week = Number(s.searches_week || 0);
+      const month = Number(s.searches_month || 0);
+      const total = Number(s.total_queries || 0);
+
+      const recent = s.recent_search;
+      const recentTxt = recent && recent.label
+        ? `${recent.label}${recent.uf ? ' (' + recent.uf + ')' : ''}`
+        : 'Nenhuma pesquisa';
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt('profile-stat-last-access', lastAccess);
+      setTxt('profile-stat-theme', themeTxt);
+      setTxt('profile-stat-today', String(today));
+      setTxt('profile-stat-week', String(week));
+      setTxt('profile-stat-month', String(month));
+      setTxt('profile-stat-total-foot', `Total histórico: ${total} busca${total === 1 ? '' : 's'}`);
+      setTxt('profile-stat-fav-uf', s.favorite_uf || '—');
+      setTxt('profile-stat-fav-category', favCatName);
+      setTxt('profile-stat-recent-query', `Recente: ${recentTxt}`);
+
+      // Atualiza também o resumo no modal de perfil
+      setTxt('modal-stat-last-access', lastAccess);
+      setTxt('modal-stat-counts', `${today} / ${week} / ${month}`);
+      setTxt('modal-stat-recent', `${favCatName} • ${recentTxt}`);
+    } catch (_) { }
+  }
+
   // Carrega histórico pessoal do lead
   async function loadMyHistory() {
     try {
@@ -1794,28 +1848,30 @@
       }
 
       container.innerHTML = `
-        <table class="cyber-table">
-          <thead>
-            <tr>
-              <th>Tipo</th>
-              <th>Termo / Anúncio</th>
-              <th>UF</th>
-              <th>Preço Médio</th>
-              <th>Data & Hora</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.history.map(h => `
+        <div class="overflow-x-auto">
+          <table class="cyber-table">
+            <thead>
               <tr>
-                <td><span class="table-status-pill pill-active">${h.tipo.toUpperCase()}</span></td>
-                <td><strong>${h.termo || h.ad_title || h.ad_url || '-'}</strong></td>
-                <td>${h.uf || 'BR'}</td>
-                <td>R$ ${(h.preco_medio || h.ad_price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-                <td>${h.timestamp}</td>
+                <th>Tipo</th>
+                <th>Termo / Anúncio</th>
+                <th>UF</th>
+                <th>Preço Médio</th>
+                <th>Data & Hora</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${data.history.map(h => `
+                <tr>
+                  <td><span class="table-status-pill pill-active">${h.tipo.toUpperCase()}</span></td>
+                  <td><strong>${h.termo || h.ad_title || h.ad_url || '-'}</strong></td>
+                  <td>${h.uf || 'BR'}</td>
+                  <td>R$ ${(h.preco_medio || h.ad_price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                  <td>${h.timestamp}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
     } catch (e) {
       console.error(e);
@@ -1880,6 +1936,16 @@
       const isApproved = state.currentLead && state.currentLead.permission_status === 'approved';
       const isSupreme = Boolean(state.adminToken) || (state.currentLead && (state.currentLead.role === 'supreme_admin' || state.currentLead.role === 'admin_supremo'));
       recoveryBox.style.display = (isApproved || isSupreme) ? 'none' : '';
+    }
+
+    const modalStatsBar = document.getElementById('modal-profile-stats-bar');
+    if (modalStatsBar) {
+      if (state.currentLead && state.currentLead.vulgo) {
+        modalStatsBar.classList.remove('hidden');
+        loadMyProfileStats();
+      } else {
+        modalStatsBar.classList.add('hidden');
+      }
     }
 
     if (preview) preview.src = selectedAvatar;

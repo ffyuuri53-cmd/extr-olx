@@ -823,10 +823,15 @@ def delete_puxada(puxada_id: int):
     """Exclui uma consulta específica do histórico de puxadas."""
     conn = get_connection()
     cursor = conn.cursor()
+    cursor.execute("SELECT vulgo FROM puxadas WHERE id = ?", (puxada_id,))
+    p_row = cursor.fetchone()
+    v_clean = (p_row["vulgo"] if p_row else "") or ""
     cursor.execute("DELETE FROM puxadas WHERE id = ?", (puxada_id,))
     conn.commit()
-    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
-    promoted_row = cursor.fetchone()
+    promoted_row = None
+    if v_clean:
+        cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+        promoted_row = cursor.fetchone()
     conn.close()
     if promoted_row:
         _kv_push_lead(dict(promoted_row))
@@ -839,12 +844,91 @@ def clear_all_puxadas():
     cursor.execute("DELETE FROM puxadas")
     cursor.execute("UPDATE leads SET total_queries = 0")
     conn.commit()
-    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
-    promoted_row = cursor.fetchone()
     conn.close()
-    if promoted_row:
-        _kv_push_lead(dict(promoted_row))
     return True
+
+
+def get_lead_personal_stats(vulgo: str) -> dict:
+    """Calcula métricas reais e sincronizadas da conta própria do usuário a partir do banco."""
+    v_clean = (vulgo or "").strip()
+    if not v_clean:
+        return {}
+    _kv_pull_lead(v_clean)
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (v_clean,))
+    lead_row = cursor.fetchone()
+    lead = dict(lead_row) if lead_row else {}
+
+    cursor.execute(
+        "SELECT tipo, termo, uf, categoria, preco_medio, ad_title, ad_url, timestamp FROM puxadas WHERE vulgo = ? COLLATE NOCASE ORDER BY id DESC",
+        (v_clean,)
+    )
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+
+    now = datetime.datetime.now()
+    today_date = now.date()
+    week_cutoff = now - datetime.timedelta(days=7)
+    month_cutoff = now - datetime.timedelta(days=30)
+
+    searches_today = 0
+    searches_week = 0
+    searches_month = 0
+    cat_counts = {}
+    uf_counts = {}
+
+    for r in rows:
+        dt = _parse_br_dt(r.get("timestamp") or "")
+        if dt:
+            if dt.date() == today_date:
+                searches_today += 1
+            if dt >= week_cutoff:
+                searches_week += 1
+            if dt >= month_cutoff:
+                searches_month += 1
+        cat = (r.get("categoria") or "").strip()
+        if cat and cat != "todas":
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+        uf = (r.get("uf") or "").strip().upper()
+        if uf and uf != "BR":
+            uf_counts[uf] = uf_counts.get(uf, 0) + 1
+
+    favorite_category = max(cat_counts.items(), key=lambda x: x[1])[0] if cat_counts else ""
+    if not favorite_category and rows:
+        all_cats = [((r.get("categoria") or "").strip()) for r in rows if (r.get("categoria") or "").strip()]
+        if all_cats:
+            favorite_category = max(set(all_cats), key=all_cats.count)
+
+    favorite_uf = max(uf_counts.items(), key=lambda x: x[1])[0] if uf_counts else ""
+
+    recent_row = rows[0] if rows else None
+    recent_search = None
+    if recent_row:
+        label = (recent_row.get("termo") or recent_row.get("ad_title") or recent_row.get("ad_url") or "").strip()
+        recent_search = {
+            "label": label or "Consulta sem termo",
+            "tipo": recent_row.get("tipo") or "busca",
+            "uf": recent_row.get("uf") or "BR",
+            "categoria": recent_row.get("categoria") or "todas",
+            "timestamp": recent_row.get("timestamp") or "",
+        }
+
+    return {
+        "vulgo": lead.get("vulgo") or v_clean,
+        "role": lead.get("role") or "lead",
+        "permission_status": lead.get("permission_status") or "pending",
+        "created_at": lead.get("created_at") or "",
+        "last_access": lead.get("last_activity") or lead.get("last_login") or lead.get("created_at") or "",
+        "preferred_theme": lead.get("preferred_theme") or "dark",
+        "searches_today": searches_today,
+        "searches_week": searches_week,
+        "searches_month": searches_month,
+        "total_queries": len(rows),
+        "favorite_category": favorite_category,
+        "favorite_uf": favorite_uf,
+        "recent_search": recent_search,
+    }
 
 def get_filter_stats():
     conn = get_connection()

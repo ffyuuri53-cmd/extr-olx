@@ -18,9 +18,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- Estilos Personalizados & Design System Modular -->
-  <link rel="stylesheet" href="/static/css/style.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/animations.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/palette.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/style.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/animations.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/palette.css?v=6.2">
 </head>
 <body>
 
@@ -881,6 +881,16 @@
               <span class="presence-pill presence-online">ON-LINE</span>
             </div>
             <p class="profile-desc-text">Perfil ativo no terminal inteligente de consultas e extração com sincronização em tempo real.</p>
+            <div class="profile-meta-chips-row">
+              <span class="profile-meta-chip" id="my-profile-last-access-chip">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>Último acesso: <strong id="profile-stat-last-access">—</strong></span>
+              </span>
+              <span class="profile-meta-chip" id="my-profile-theme-chip">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line></svg>
+                <span>Tema: <strong id="profile-stat-theme">Escuro</strong></span>
+              </span>
+            </div>
             <div class="profile-access-code-box" id="my-profile-code-box" style="display:none;">
               <span class="text-xs text-muted">SEU CÓDIGO PESSOAL DE ACESSO:</span>
               <code id="my-profile-access-code" class="font-mono font-bold">000000</code>
@@ -892,6 +902,45 @@
                 Editar Vulgo ou Trocar Avatar
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Métricas Reais e Sincronizadas da Conta -->
+        <div class="profile-metrics-grid" id="my-profile-metrics-grid">
+          <div class="profile-stat-card">
+            <div class="profile-stat-head">
+              <span class="profile-stat-label">Pesquisas Hoje</span>
+              <span class="profile-stat-badge">24h</span>
+            </div>
+            <div class="profile-stat-value" id="profile-stat-today">0</div>
+            <div class="profile-stat-foot">Consultas e auditorias reais do dia</div>
+          </div>
+
+          <div class="profile-stat-card">
+            <div class="profile-stat-head">
+              <span class="profile-stat-label">Na Semana</span>
+              <span class="profile-stat-badge">7 dias</span>
+            </div>
+            <div class="profile-stat-value" id="profile-stat-week">0</div>
+            <div class="profile-stat-foot">Atividade nos últimos 7 dias</div>
+          </div>
+
+          <div class="profile-stat-card profile-stat-card--accent">
+            <div class="profile-stat-head">
+              <span class="profile-stat-label">No Mês</span>
+              <span class="profile-stat-badge">30 dias</span>
+            </div>
+            <div class="profile-stat-value" id="profile-stat-month">0</div>
+            <div class="profile-stat-foot" id="profile-stat-total-foot">Total histórico: 0 buscas</div>
+          </div>
+
+          <div class="profile-stat-card">
+            <div class="profile-stat-head">
+              <span class="profile-stat-label">Tema Favorito &amp; Recente</span>
+              <span class="profile-stat-badge" id="profile-stat-fav-uf">—</span>
+            </div>
+            <div class="profile-stat-highlight" id="profile-stat-fav-category">Nenhuma ainda</div>
+            <div class="profile-stat-foot" id="profile-stat-recent-query">Recente: Nenhuma pesquisa</div>
           </div>
         </div>
 
@@ -1370,12 +1419,28 @@
         </div>
       </div>
 
+      <!-- Resumo Real da Conta no Modal de Perfil -->
+      <div class="modal-account-summary hidden" id="modal-profile-stats-bar">
+        <div class="modal-stat-pill">
+          <span class="modal-stat-k">Último acesso</span>
+          <strong class="modal-stat-v" id="modal-stat-last-access">—</strong>
+        </div>
+        <div class="modal-stat-pill">
+          <span class="modal-stat-k">Hoje / Semana / Mês</span>
+          <strong class="modal-stat-v" id="modal-stat-counts">0 / 0 / 0</strong>
+        </div>
+        <div class="modal-stat-pill modal-stat-pill--wide">
+          <span class="modal-stat-k">Tema &amp; Recente</span>
+          <strong class="modal-stat-v" id="modal-stat-recent">—</strong>
+        </div>
+      </div>
+
       <div class="filter-group mb-5">
         <label class="filter-label filter-label-lead" for="profile-vulgo-input">SEU VULGO (CODINOME DE ACESSO)</label>
         <input type="text" id="profile-vulgo-input" class="cyber-input pl-4" placeholder="Ex: João Silva" autocomplete="off" spellcheck="false">
       </div>
 
-      <div class="filter-label filter-label-lead">ESCOLHA UM AVATAR CYBERPUNK</div>
+      <div class="filter-label filter-label-lead">ESCOLHA UM AVATAR</div>
       <div class="avatar-preset-grid" id="avatar-preset-container"></div>
 
       <!-- Upload da Máquina com Drag and Drop Avançado -->
@@ -1638,6 +1703,6 @@
   <script src="/static/js/dropdown.js?v=6.0"></script>
   <script src="/static/js/three-bg.js?v=6.1"></script>
   <script src="/static/js/scanner3d.js?v=6.0"></script>
-  <script src="/static/js/app.js?v=6.0"></script>
+  <script src="/static/js/app.js?v=6.2"></script>
 </body>
 </html>

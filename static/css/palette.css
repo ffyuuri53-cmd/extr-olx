@@ -62,7 +62,7 @@ body {
   color: var(--text-primary) !important;
   font-family: var(--font-sans) !important;
   color-scheme: dark;
-  overflow-x: hidden;
+  overflow-x: clip !important;
   max-width: 100%;
   -webkit-text-size-adjust: 100%;
 }
@@ -106,18 +106,21 @@ body {
 }
 
 .top-header.app-sidebar {
-  position: sticky !important;
+  position: fixed !important;
   top: 0 !important;
-  left: 0;
+  left: 0 !important;
+  bottom: 0 !important;
   width: 248px;
   min-width: 248px;
-  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
   flex-shrink: 0;
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
   justify-content: flex-start !important;
-  padding: 1.5rem 0 1.25rem 0 !important;
+  padding: 1.4rem 0 1.25rem 0 !important;
   gap: 0 !important;
   background: var(--shell-bg) !important;
   border-right: 1px solid var(--border-subtle) !important;
@@ -129,10 +132,12 @@ body {
 
 .brand-section {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0 1.25rem 1.5rem 1.25rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0 1.25rem 1.35rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.65rem;
 }
 
 .brand-badge {
@@ -301,6 +306,8 @@ body {
 .app-workspace {
   flex: 1;
   min-width: 0;
+  margin-left: 248px;
+  width: calc(100% - 248px);
   display: flex;
   flex-direction: column;
 }
@@ -1719,15 +1726,18 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 }
 
 .stock-health-card {
-  padding: 0.95rem 1.15rem !important;
+  background: var(--card-bg) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 14px !important;
+  padding: 1rem 1.15rem !important;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
 }
 
-.stock-health-card.health-healthy { border-color: rgba(34, 197, 94, 0.35) !important; }
-.stock-health-card.health-warning { border-color: rgba(245, 158, 11, 0.38) !important; }
-.stock-health-card.health-critical { border-color: rgba(239, 68, 68, 0.45) !important; }
+.stock-health-card.health-healthy { border-color: var(--border-subtle) !important; }
+.stock-health-card.health-warning { border-color: rgba(245, 158, 11, 0.32) !important; }
+.stock-health-card.health-critical { border-color: rgba(239, 68, 68, 0.38) !important; }
 
 .stock-card-top {
   display: flex;
@@ -1737,16 +1747,218 @@ input[type="range"].cyber-range-slider::-moz-range-thumb,
 }
 
 .stock-svc-name {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
   color: var(--text-primary);
+}
+
+.stock-health-pill {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+}
+
+.stock-health-pill.health-healthy {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ADE80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.stock-health-pill.health-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.stock-health-pill.health-critical {
+  background: rgba(239, 68, 68, 0.14);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+.stock-card-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
 }
 
 .stock-svc-credits {
   font-family: var(--font-mono);
   font-weight: 700;
   color: var(--brand-accent-hover);
+}
+
+/* ---------- Card de Perfil & Métricas Reais da Conta (Bardy Bento) ---------- */
+.profile-meta-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.75rem 0 0.35rem 0;
+}
+
+.profile-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.75rem;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.profile-meta-chip svg {
+  color: var(--brand-accent);
+  flex-shrink: 0;
+}
+
+.profile-meta-chip strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.profile-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-stat-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 95% 110%, rgba(226, 90, 43, 0.08) 0%, transparent 58%),
+    var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.profile-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-accent-border);
+}
+
+.profile-stat-card--accent {
+  background: var(--brand-accent-gradient);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.profile-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.profile-stat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.profile-stat-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.profile-stat-value {
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.profile-stat-highlight {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--brand-accent-hover);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-stat-foot {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-stat-card--accent .profile-stat-label,
+.profile-stat-card--accent .profile-stat-foot {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.profile-stat-card--accent .profile-stat-badge {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+
+/* Resumo Compacto no Modal de Perfil */
+.modal-account-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 1.15rem;
+}
+
+.modal-stat-pill {
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.modal-stat-pill--wide {
+  grid-column: 1 / -1;
+}
+
+.modal-stat-k {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.modal-stat-v {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#profile-vulgo-input {
+  padding-left: 1rem !important;
 }
 
 .admin-notif-item {
@@ -2163,6 +2375,31 @@ body.theme-white .admin-trigger-btn:hover {
   background: var(--brand-accent-soft) !important;
 }
 
+body.theme-white .profile-stat-card,
+body.theme-white .stock-health-card {
+  background: #FFFFFF !important;
+  border-color: rgba(24, 24, 27, 0.08) !important;
+}
+
+body.theme-white .profile-stat-card--accent {
+  background: var(--brand-accent-gradient) !important;
+}
+
+body.theme-white .profile-stat-value {
+  color: #18181B !important;
+}
+
+body.theme-white .profile-stat-card--accent .profile-stat-value {
+  color: #FFFFFF !important;
+}
+
+body.theme-white .profile-meta-chip,
+body.theme-white .profile-stat-badge,
+body.theme-white .modal-stat-pill {
+  background: #F4F3EF !important;
+  border-color: rgba(24, 24, 27, 0.1) !important;
+}
+
 /* ==========================================================================
    RESPONSIVIDADE MOBILE & TABLET (SIDEBAR -> HEADER COMPACTO)
    ========================================================================== */
@@ -2175,12 +2412,20 @@ body.theme-white .admin-trigger-btn:hover {
     flex-direction: column !important;
   }
 
+  .app-workspace {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
   .top-header.app-sidebar {
     position: sticky !important;
     top: 0 !important;
+    left: auto !important;
+    bottom: auto !important;
     width: 100% !important;
     min-width: 0 !important;
     height: auto !important;
+    overflow: visible !important;
     padding: 0.65rem 0.9rem !important;
     border-right: none !important;
     border-bottom: 1px solid var(--border-subtle) !important;
@@ -2192,7 +2437,16 @@ body.theme-white .admin-trigger-btn:hover {
   }
 
   .brand-section {
+    flex-direction: row !important;
+    align-items: center !important;
     padding: 0 !important;
+    border-bottom: none !important;
+    margin-bottom: 0 !important;
+  }
+
+  .profile-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
   }
 
   .shield-pill {

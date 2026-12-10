@@ -25,7 +25,7 @@ from .database import (
     list_admin_notifications, mark_admin_notification_read, clear_read_admin_notifications,
     get_token_stock_summary, create_lead_message, list_recent_lead_messages,
     set_lead_permission, get_lead_by_access_code, create_admin_notification,
-    derive_access_code,
+    derive_access_code, get_lead_personal_stats,
 )
 from .security import (
     CyberShieldMiddleware, generate_session_token, verify_session_token, RATE_LIMIT_BUCKET,
@@ -922,6 +922,18 @@ async def get_my_history(
         raise HTTPException(status_code=401, detail="Não identificado.")
     history = list_puxadas(limit=50, vulgo=resolved_vulgo)
     return {"history": history}
+
+
+@app.get("/api/lead/my-stats")
+async def get_my_stats(
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+):
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    if not resolved_vulgo:
+        raise HTTPException(status_code=401, detail="Não identificado.")
+    stats = get_lead_personal_stats(resolved_vulgo)
+    return {"stats": stats}
 
 # Verificação da Porta de Acesso Secreta (sem expor o caminho no frontend)
 @app.api_route("/api/admin/gate-verify", methods=["POST", "OPTIONS"])
