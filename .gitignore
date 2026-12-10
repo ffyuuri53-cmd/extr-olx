@@ -27,3 +27,5 @@ _tmp_*.py
 .idea/
 *.sublime-project
 *.sublime-workspace
+
+.vercel

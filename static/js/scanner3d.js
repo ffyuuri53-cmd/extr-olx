@@ -21,7 +21,7 @@ window.Scanner3D = (function() {
     // Inner wireframe icosahedron
     const icoGeo = new THREE.IcosahedronGeometry(3.2, 1);
     const icoMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
+      color: 0xe25a2b,
       wireframe: true,
       transparent: true,
       opacity: 0.85
@@ -32,7 +32,7 @@ window.Scanner3D = (function() {
     // Outer wireframe box
     const boxGeo = new THREE.BoxGeometry(5.2, 5.2, 5.2);
     const boxMat = new THREE.MeshBasicMaterial({
-      color: 0x94a3b8,
+      color: 0x71717a,
       wireframe: true,
       transparent: true,
       opacity: 0.35
@@ -91,18 +91,29 @@ window.Scanner3D = (function() {
   ];
 
   let stepInterval = null;
+  let customTelemetryMode = false;
+
+  const filteringTelemetrySteps = [
+    "Analisando e filtrando parâmetros da busca...",
+    "Validando filtros regionais e faixa de preço...",
+    "Filtrando anúncios por perfil e disponibilidade...",
+    "Calibrando ordem de extração sem falhas...",
+    "Sincronizando critérios inteligentes na nuvem..."
+  ];
 
   return {
     show: function(title = "CONSULTANDO OLX BRASIL...") {
       if (!isInitialized) init();
       if (overlay) overlay.classList.add('active');
       if (hudText) hudText.textContent = title;
+      customTelemetryMode = false;
 
       let stepIdx = 0;
       if (telemetry) telemetry.textContent = telemetrySteps[0];
 
       clearInterval(stepInterval);
       stepInterval = setInterval(() => {
+        if (customTelemetryMode) return;
         stepIdx = (stepIdx + 1) % telemetrySteps.length;
         if (telemetry) telemetry.textContent = telemetrySteps[stepIdx];
       }, 700);
@@ -111,7 +122,26 @@ window.Scanner3D = (function() {
       animate();
     },
 
+    setPhase: function(title, logMessage, mode = 'extraction') {
+      if (title && hudText) hudText.textContent = title;
+      if (mode === 'filtering') {
+        customTelemetryMode = true;
+        if (telemetry) telemetry.textContent = logMessage || filteringTelemetrySteps[0];
+      } else if (mode === 'cooldown') {
+        customTelemetryMode = true;
+        if (telemetry) telemetry.textContent = logMessage || "Aplicando intervalo seguro anti-bloqueio...";
+      } else {
+        customTelemetryMode = false;
+        if (logMessage && telemetry) telemetry.textContent = logMessage;
+      }
+    },
+
+    getFilteringMessage: function(idx) {
+      return filteringTelemetrySteps[idx % filteringTelemetrySteps.length];
+    },
+
     hide: function() {
+      customTelemetryMode = false;
       if (overlay) overlay.classList.remove('active');
       clearInterval(stepInterval);
       cancelAnimationFrame(animId);

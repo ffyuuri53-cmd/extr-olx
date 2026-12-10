@@ -214,6 +214,26 @@
         body: JSON.stringify({ vulgo: state.currentLead.vulgo, preferred_theme: theme })
       }).catch(() => { });
     }
+
+    const isLight = theme === 'white';
+    const tickColor = isLight ? '#52525B' : '#A1A1AA';
+    const gridColor = isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(255, 255, 255, 0.05)';
+    [state.chartInstance, window._adminFilterChartInstance].forEach(ch => {
+      if (!ch || !ch.options) return;
+      if (ch.options.scales && ch.options.scales.x && ch.options.scales.x.ticks) {
+        ch.options.scales.x.ticks.color = tickColor;
+      }
+      if (ch.options.scales && ch.options.scales.y) {
+        if (ch.options.scales.y.ticks) ch.options.scales.y.ticks.color = tickColor;
+        if (ch.options.scales.y.grid) ch.options.scales.y.grid.color = gridColor;
+      }
+      if (ch.options.plugins && ch.options.plugins.tooltip) {
+        ch.options.plugins.tooltip.backgroundColor = isLight ? '#FFFFFF' : '#1A1A1D';
+        ch.options.plugins.tooltip.titleColor = isLight ? '#18181B' : '#F5F5F7';
+        ch.options.plugins.tooltip.bodyColor = isLight ? '#52525B' : '#D4D4D8';
+      }
+      ch.update('none');
+    });
   }
 
   // Lista nativa embutida para inicialização instantânea e à prova de falhas
@@ -517,10 +537,7 @@
       return;
     }
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (state.currentLead && state.currentLead.vulgo) {
-        headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
-      }
+      const headers = buildLeadHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/auth/login-by-code', {
         method: 'POST',
         headers,
@@ -529,13 +546,18 @@
           vulgo: (state.currentLead && state.currentLead.vulgo) || ''
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.lead) {
         CyberShield.showToast(data.detail || 'Código inválido ou acesso recusado.', 'error');
         return;
       }
       state.currentLead = data.lead;
       safeSetLocalStorage('olx_lead_profile', data.lead);
+
+      if (data.lead_token || (data.lead.permission_status === 'approved' && data.token)) {
+        state.leadToken = data.lead_token || data.token;
+        localStorage.setItem('olx_lead_token', state.leadToken);
+      }
 
       if (data.is_supreme_admin && data.admin_token) {
         state.adminToken = data.admin_token;
@@ -562,12 +584,17 @@
     }
   }
 
-  // Execução de Busca Real na OLX Brasil com Filtros Avançados
+  // Execução de Busca Real na OLX Brasil com Fila Inteligente & Cooldown Anti-Falhas
   async function runSearch(keyword, uf, category, minPrice, maxPrice, sortBy, pages, fetchFullDescriptions, onlyNewSellers, maxSellerAds180d, citySlug, neighborhood) {
     if (!state.currentLead) {
       openProfileModal(true);
       return;
     }
+    if (state.isSearching) {
+      CyberShield.showToast("Uma pesquisa já está em andamento. Aguarde a conclusão.", "info");
+      return;
+    }
+    state.isSearching = true;
 
     const pagesNum = Math.max(1, Math.min(30, parseInt(pages) || 1));
     const activeCity = citySlug !== undefined ? citySlug : (state.selectedCity || "");
@@ -586,7 +613,7 @@
       loadingMsg = "FILTRANDO APENAS VENDEDORES NOVOS (0 VENDAS)...";
     }
 
-    Scanner3D.show(loadingMsg);
+    Scanner3D.show("CALIBRANDO FILTROS DA CONSULTA...");
     CyberShield.playSound('click');
 
     function parsePriceInput(val) {
@@ -595,20 +622,16 @@
       if (!s) return null;
 
       if (s.includes('.') && s.includes(',')) {
-        // Exemplo: 1.500,50 -> 1500.50
         s = s.replace(/\./g, '').replace(',', '.');
       } else if (s.includes(',')) {
-        // Exemplo: 1500,50 -> 1500.50
         s = s.replace(',', '.');
       } else if (s.includes('.')) {
-        // Se tiver ponto sem vírgula, verifica se são centavos ou milhar
         const parts = s.split('.');
         if (parts.length > 2) {
           s = parts.join('');
         } else if (parts[1] && parts[1].length === 2) {
           s = parts[0] + '.' + parts[1];
         } else {
-          // Ponto como milhar: 1.500 -> 1500
           s = parts.join('');
         }
       }
@@ -616,7 +639,44 @@
       return isNaN(num) ? null : num;
     }
 
+    let acquiredTicketId = "";
+    let searchStarted = false;
+    const cancelTicketBeacon = () => {
+      if (acquiredTicketId && !searchStarted) {
+        try {
+          fetch(`/api/search/ticket/${encodeURIComponent(acquiredTicketId)}`, { method: 'DELETE', keepalive: true });
+        } catch (_) { }
+      }
+    };
+    window.addEventListener('pagehide', cancelTicketBeacon, { once: true });
+
     try {
+      // 1. Adquire slot na fila inteligente e verifica cooldown protetor
+      const acqRes = await apiFetch('/api/search/acquire', { method: 'POST' });
+      if (acqRes.ok) {
+        let snap = await acqRes.json();
+        acquiredTicketId = snap.ticket_id || "";
+        let filterStep = 0;
+
+        while (snap && snap.status !== 'ready' && snap.status !== 'active' && snap.status !== 'not_found') {
+          if (snap.status === 'filtering') {
+            const msg = (typeof Scanner3D.getFilteringMessage === 'function')
+              ? Scanner3D.getFilteringMessage(filterStep++)
+              : snap.phase_message;
+            Scanner3D.setPhase(snap.phase_title || "FILTRANDO E CALIBRANDO BUSCA...", msg, 'filtering');
+          } else if (snap.status === 'cooldown') {
+            Scanner3D.setPhase(snap.phase_title || "CALIBRANDO FILTROS DE PRECISÃO...", snap.phase_message, 'cooldown');
+          }
+          await new Promise(r => setTimeout(r, 750));
+          const pollRes = await fetch(`/api/search/ticket/${encodeURIComponent(acquiredTicketId)}`);
+          if (!pollRes.ok) break;
+          snap = await pollRes.json();
+        }
+      }
+
+      searchStarted = true;
+      Scanner3D.setPhase(loadingMsg, "Filtros validados! Extraindo anúncios reais da OLX Brasil...", 'extraction');
+
       const res = await apiFetch('/api/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -628,12 +688,13 @@
           category_id: category || state.selectedCategory || "todas",
           min_price: parsePriceInput(minPrice),
           max_price: parsePriceInput(maxPrice),
-          sort_by: sortBy || state.selectedSort || "relevance",
+          sort_by: sortBy || state.selectedSort || "recent",
           pages: pagesNum,
           fetch_full_descriptions: !!fetchFullDescriptions,
           only_new_sellers: !!onlyNewSellers,
           only_with_contact: !!fetchFullDescriptions,
-          max_seller_ads_180d: parseInt(maxSellerAds180d) || 3
+          max_seller_ads_180d: parseInt(maxSellerAds180d) || 3,
+          ticket_id: acquiredTicketId
         })
       });
 
@@ -693,8 +754,12 @@
       applyQuickFilters();
 
     } catch (e) {
+      cancelTicketBeacon();
       Scanner3D.hide();
       CyberShield.showToast(e.message || "Erro ao consultar OLX Brasil.", "error");
+    } finally {
+      window.removeEventListener('pagehide', cancelTicketBeacon);
+      state.isSearching = false;
     }
   }
 
@@ -725,6 +790,10 @@
     const labels = (distribution || []).map(d => d.range);
     const dataVals = (distribution || []).map(d => d.count);
 
+    const isLight = document.body.classList.contains('theme-white');
+    const tickColor = isLight ? '#52525B' : '#A1A1AA';
+    const gridColor = isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(255, 255, 255, 0.05)';
+
     state.chartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
@@ -732,10 +801,10 @@
         datasets: [{
           label: 'Anúncios no Mercado',
           data: dataVals,
-          backgroundColor: 'rgba(56, 189, 248, 0.45)',
-          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(226, 90, 43, 0.48)',
+          borderColor: '#E25A2B',
           borderWidth: 1.5,
-          hoverBackgroundColor: '#38bdf8',
+          hoverBackgroundColor: '#EC6B3D',
           borderRadius: 8,
           borderSkipped: false,
           maxBarThickness: 56,
@@ -748,11 +817,11 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#0a0c10',
-            borderColor: 'rgba(255,255,255,0.2)',
+            backgroundColor: isLight ? '#FFFFFF' : '#1A1A1D',
+            borderColor: 'rgba(226, 90, 43, 0.35)',
             borderWidth: 1,
-            titleColor: '#fff',
-            bodyColor: '#cbd5e1',
+            titleColor: isLight ? '#18181B' : '#F5F5F7',
+            bodyColor: isLight ? '#52525B' : '#D4D4D8',
             padding: 10,
             displayColors: false
           }
@@ -760,11 +829,11 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } }
+            ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
           },
           y: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 }, precision: 0 }
+            grid: { color: gridColor },
+            ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 }, precision: 0 }
           }
         }
       }
@@ -811,7 +880,7 @@
       desc = 'Não há nenhum anúncio publicado na OLX para essa combinação de termo, categoria ou estado. O sistema varreu as páginas sem erros, porém o inventário é inexistente no momento.';
     } else if (status === 'partial_strict_filter') {
       banner.classList.add('diag-warning');
-      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+      iconSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E25A2B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
       title = 'Filtros de Alta Precisão (Resultados Selecionados a Dedo)';
       desc = `De <strong>${diag.scanned_raw_count} anúncios</strong> escaneados na OLX, apenas <strong>${diag.filtered_count}</strong> atenderam rigorosamente às suas especificações de preço, contato e vendedor.`;
     } else {
@@ -1110,13 +1179,9 @@
         if (spanEl) spanEl.textContent = 'Buscando nº...';
 
         try {
-          const headers = { 'Content-Type': 'application/json' };
-          if (state.currentLead && state.currentLead.vulgo) {
-            headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
-          }
-          const res = await fetch('/api/validate-ad', {
+          const res = await apiFetch('/api/validate-ad', {
             method: 'POST',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ad_url: url })
           });
           const data = await res.json();
@@ -1672,6 +1737,18 @@
       p.classList.toggle('active', p.id === `tab-${tabId}`);
     });
 
+    const tabMeta = {
+      consultador: { kicker: 'Plataforma Analítica', heading: 'Dashboard' },
+      validador: { kicker: 'Auditoria Antifraude', heading: 'Validador de Anúncio' },
+      perfil: { kicker: 'Sessão do Operador', heading: 'Meu Perfil' },
+      admin: { kicker: 'Comando Administrativo', heading: 'Painel Supremo' }
+    };
+    const meta = tabMeta[tabId] || tabMeta.consultador;
+    const kickerEl = document.querySelector('.workspace-kicker');
+    const headingEl = document.querySelector('.workspace-heading');
+    if (kickerEl) kickerEl.textContent = meta.kicker;
+    if (headingEl) headingEl.textContent = meta.heading;
+
     if (tabId === 'perfil') {
       loadMyHistory();
     } else if (tabId === 'admin') {
@@ -1989,6 +2066,14 @@
       state.currentLead = savedLead;
       safeSetLocalStorage('olx_lead_profile', savedLead);
 
+      if (data.lead_token || (savedLead.permission_status === 'approved' && data.token)) {
+        state.leadToken = data.lead_token || data.token;
+        localStorage.setItem('olx_lead_token', state.leadToken);
+      } else if (savedLead.permission_status !== 'approved' && savedLead.role !== 'supreme_admin') {
+        state.leadToken = null;
+        localStorage.removeItem('olx_lead_token');
+      }
+
       if (savedLead.preferred_theme) {
         applyTheme(savedLead.preferred_theme, false);
       }
@@ -1996,7 +2081,7 @@
       updateLeadHeaderDisplay();
       startLeadHeartbeat();
       closeProfileModal();
-      checkLeadPermissionGate(true);
+      checkLeadPermissionGate(data.require_lead_approval !== false);
       syncCurrentLeadFromServer();
       CyberShield.playSound('success');
       if (savedLead.recognized && !isEditing) {
@@ -2257,7 +2342,7 @@
     const display = document.getElementById('price-slider-display');
     const badge = document.getElementById('price-slider-tier-badge');
     const maxInput = document.getElementById('search-max-price');
-    const chips = document.querySelectorAll('.price-preset-chip');
+    const chips = document.querySelectorAll('#price-preset-chips .price-preset-chip');
     const ticks = document.querySelectorAll('.tick-label');
 
     if (!slider) return;
@@ -2304,29 +2389,29 @@
       if (badge) {
         if (val === 0) {
           badge.textContent = "FAIXA LIVRE";
-          badge.style.color = "#CAEF45";
-          badge.style.borderColor = "rgba(202, 239, 69, 0.38)";
-          badge.style.background = "rgba(202, 239, 69, 0.12)";
+          badge.style.color = "#EC6B3D";
+          badge.style.borderColor = "rgba(226, 90, 43, 0.42)";
+          badge.style.background = "rgba(226, 90, 43, 0.14)";
         } else if (val <= 1000) {
           badge.textContent = "ENTRADA";
-          badge.style.color = "#D4D4D4";
-          badge.style.borderColor = "rgba(255, 255, 255, 0.18)";
-          badge.style.background = "rgba(32, 35, 34, 0.9)";
+          badge.style.color = "#D4D4D8";
+          badge.style.borderColor = "rgba(255, 255, 255, 0.14)";
+          badge.style.background = "rgba(26, 26, 29, 0.9)";
         } else if (val <= 5000) {
           badge.textContent = "INTERMEDIÁRIO";
-          badge.style.color = "#FFFFFF";
-          badge.style.borderColor = "rgba(255, 255, 255, 0.25)";
-          badge.style.background = "rgba(32, 35, 34, 0.9)";
+          badge.style.color = "#F5F5F7";
+          badge.style.borderColor = "rgba(255, 255, 255, 0.22)";
+          badge.style.background = "rgba(26, 26, 29, 0.9)";
         } else if (val <= 15000) {
           badge.textContent = "PREMIUM";
-          badge.style.color = "#CAEF45";
-          badge.style.borderColor = "rgba(202, 239, 69, 0.45)";
-          badge.style.background = "rgba(202, 239, 69, 0.14)";
+          badge.style.color = "#EC6B3D";
+          badge.style.borderColor = "rgba(226, 90, 43, 0.5)";
+          badge.style.background = "rgba(226, 90, 43, 0.16)";
         } else {
           badge.textContent = "ALTO PADRÃO";
-          badge.style.color = "#000000";
-          badge.style.borderColor = "#CAEF45";
-          badge.style.background = "#CAEF45";
+          badge.style.color = "#FFFFFF";
+          badge.style.borderColor = "#E25A2B";
+          badge.style.background = "#E25A2B";
         }
       }
 
@@ -2423,6 +2508,10 @@
     });
 
     // Inicialização da barra
+    window.syncPriceSliderFromValue = function (val) {
+      const clamped = Math.min(50000, Math.max(0, Number(val) || 0));
+      updateSliderVisuals(clamped);
+    };
     const initialRaw = maxInput ? maxInput.value.replace(/\D/g, '') : '';
     const initialMax = initialRaw ? parseInt(initialRaw, 10) : 0;
     updateSliderVisuals(initialMax);
@@ -2458,24 +2547,24 @@
       if (statusBadge) {
         if (p === 1) {
           statusBadge.textContent = "Varredura Padrão (1 Pág ~50 anúncios)";
-          statusBadge.style.color = "#CAEF45";
-          statusBadge.style.borderColor = "rgba(202, 239, 69, 0.38)";
-          statusBadge.style.background = "rgba(202, 239, 69, 0.12)";
+          statusBadge.style.color = "#EC6B3D";
+          statusBadge.style.borderColor = "rgba(226, 90, 43, 0.42)";
+          statusBadge.style.background = "rgba(226, 90, 43, 0.14)";
         } else if (p <= 5) {
           statusBadge.textContent = `Varredura Profunda (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#FFFFFF";
-          statusBadge.style.borderColor = "rgba(255, 255, 255, 0.25)";
-          statusBadge.style.background = "rgba(32, 35, 34, 0.9)";
+          statusBadge.style.color = "#F5F5F7";
+          statusBadge.style.borderColor = "rgba(255, 255, 255, 0.22)";
+          statusBadge.style.background = "rgba(26, 26, 29, 0.9)";
         } else if (p <= 15) {
           statusBadge.textContent = `Varredura Massiva (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#CAEF45";
-          statusBadge.style.borderColor = "rgba(202, 239, 69, 0.5)";
-          statusBadge.style.background = "rgba(202, 239, 69, 0.16)";
+          statusBadge.style.color = "#EC6B3D";
+          statusBadge.style.borderColor = "rgba(226, 90, 43, 0.5)";
+          statusBadge.style.background = "rgba(226, 90, 43, 0.16)";
         } else {
           statusBadge.textContent = `Varredura Extrema (${p} Págs ~${p * 50} anúncios)`;
-          statusBadge.style.color = "#000000";
-          statusBadge.style.borderColor = "#CAEF45";
-          statusBadge.style.background = "#CAEF45";
+          statusBadge.style.color = "#FFFFFF";
+          statusBadge.style.borderColor = "#E25A2B";
+          statusBadge.style.background = "#E25A2B";
         }
       }
 
@@ -2650,10 +2739,7 @@
     }
 
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (state.currentLead && state.currentLead.vulgo) {
-        headers['X-Lead-Vulgo'] = state.currentLead.vulgo;
-      }
+      const headers = buildLeadHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers,
@@ -2715,54 +2801,48 @@
     };
 
     try {
-      // 1. Overview & Métricas
-      const ovRes = await fetch('/api/admin/overview', { headers: adminHeaders });
+      // 1. Overview & Métricas + Dados Principais em Paralelo
+      const [ovRes, leadsRes, histRes, ipsRes, settingsRes] = await Promise.all([
+        fetch('/api/admin/overview', { headers: adminHeaders }),
+        fetch('/api/admin/leads', { headers: adminHeaders }),
+        fetch('/api/admin/history', { headers: adminHeaders }),
+        fetch('/api/admin/security/ips', { headers: adminHeaders }),
+        fetch('/api/admin/settings', { headers: adminHeaders })
+      ]);
+
       if (ovRes.status === 401 || ovRes.status === 403) {
         logoutAdmin(true);
         return;
       }
-      const ovData = await ovRes.json();
-      if (guard) {
-        guard.classList.add('hidden');
-        guard.style.display = 'none';
-      }
-      if (content) {
-        content.classList.remove('hidden');
-        content.style.display = 'block';
-      }
-      const ovMetrics = ovData.metrics || {};
-      const hasOvData = (ovMetrics.total_leads || 0) > 0 || (ovMetrics.total_queries || 0) > 0;
-      if (hasOvData) {
+      if (ovRes.ok) {
+        const ovData = await ovRes.json();
+        if (guard) {
+          guard.classList.add('hidden');
+          guard.style.display = 'none';
+        }
+        if (content) {
+          content.classList.remove('hidden');
+          content.style.display = 'block';
+        }
         try { sessionStorage.setItem('olx_admin_ov_cache', JSON.stringify(ovData)); } catch (_) { }
         renderAdminOverview(ovData);
-      } else {
-        const cachedOv = sessionStorage.getItem('olx_admin_ov_cache');
-        renderAdminOverview(cachedOv ? JSON.parse(cachedOv) : ovData);
       }
 
       // 2. Leads Sincronizados
-      const leadsRes = await fetch('/api/admin/leads', { headers: adminHeaders });
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
         const leadsArr = leadsData.leads || [];
-        if (leadsArr.length > 0) {
-          try { sessionStorage.setItem('olx_admin_leads_cache', JSON.stringify(leadsArr)); } catch (_) { }
-          renderAdminLeads(leadsArr);
-        } else {
-          const cachedLeads = sessionStorage.getItem('olx_admin_leads_cache');
-          renderAdminLeads(cachedLeads ? JSON.parse(cachedLeads) : leadsArr);
-        }
+        try { sessionStorage.setItem('olx_admin_leads_cache', JSON.stringify(leadsArr)); } catch (_) { }
+        renderAdminLeads(leadsArr);
       }
 
       // 3. Histórico Global de Puxadas
-      const histRes = await fetch('/api/admin/history', { headers: adminHeaders });
       if (histRes.ok) {
         const histData = await histRes.json();
         renderAdminHistory(histData.history || []);
       }
 
       // 4. IPs Bloqueados na Blindagem
-      const ipsRes = await fetch('/api/admin/security/ips', { headers: adminHeaders });
       if (ipsRes.ok) {
         const ipsData = await ipsRes.json();
         renderAdminSecurity(ipsData.blocked_ips || []);
@@ -2809,7 +2889,6 @@
       }
 
       // 6. Configurações dos Motores (Principal & Secundário)
-      const settingsRes = await fetch('/api/admin/settings', { headers: adminHeaders });
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
         renderEngineSettings(settingsData.settings || {});
@@ -2828,8 +2907,11 @@
       startAdminAutoSync();
 
     } catch (e) {
-      console.error("Falha ao carregar dados do admin:", e);
-      logoutAdmin(true);
+      console.error("Falha temporária ao sincronizar dados do admin:", e);
+      const syncLabel = document.getElementById('admin-sync-time');
+      if (syncLabel) {
+        syncLabel.textContent = 'RECONECTANDO...';
+      }
     }
   }
 
@@ -2943,8 +3025,8 @@
                 <span class="font-medium text-white">${label}</span>
                 <span class="fw-bold-white font-mono">${u.count} puxadas</span>
               </div>
-              <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#ffffff);border-radius:4px;"></div>
+              <div style="height:4px;border-radius:4px;background:rgba(161,161,170,0.16);overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#E25A2B,#EC6B3D);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -2969,8 +3051,8 @@
                 <span class="font-medium text-white">${label}</span>
                 <span class="fw-bold-white font-mono">${c.count} consultas</span>
               </div>
-              <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#D4D4D4);border-radius:4px;"></div>
+              <div style="height:4px;border-radius:4px;background:rgba(161,161,170,0.16);overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#E25A2B,#F48C5F);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -2993,8 +3075,8 @@
                 <span class="font-medium text-white">${t.termo}</span>
                 <span class="fw-bold-white font-mono">${t.count}x</span>
               </div>
-              <div style="height:4px;border-radius:4px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#CAEF45,#d8f566);border-radius:4px;"></div>
+              <div style="height:4px;border-radius:4px;background:rgba(161,161,170,0.16);overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#E25A2B,#EC6B3D);border-radius:4px;"></div>
               </div>
             </div>
           `;
@@ -3011,6 +3093,9 @@
       }
       const labels = ufs.length > 0 ? ufs.map(u => u.uf.toUpperCase()) : ['Sem dados'];
       const values = ufs.length > 0 ? ufs.map(u => u.count || 0) : [0];
+      const isLight = document.body.classList.contains('theme-white');
+      const tickCol = isLight ? '#52525B' : '#A1A1AA';
+      const gridCol = isLight ? 'rgba(24,24,27,0.08)' : 'rgba(161,161,170,0.1)';
       window._adminFilterChartInstance = new Chart(chartCanvas.getContext('2d'), {
         type: 'bar',
         data: {
@@ -3018,8 +3103,8 @@
           datasets: [{
             label: 'Consultas por UF',
             data: values,
-            backgroundColor: 'rgba(202, 239, 69, 0.45)',
-            borderColor: '#CAEF45',
+            backgroundColor: 'rgba(226, 90, 43, 0.48)',
+            borderColor: '#E25A2B',
             borderWidth: 1.5,
             borderRadius: 6
           }]
@@ -3029,8 +3114,8 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, ticks: { precision: 0, color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            y: { beginAtZero: true, ticks: { precision: 0, color: tickCol }, grid: { color: gridCol } },
+            x: { ticks: { color: tickCol }, grid: { display: false } }
           }
         }
       });
@@ -3087,7 +3172,22 @@
       return;
     }
 
-    tbody.innerHTML = leads.map(l => {
+    const sortedLeads = [...leads].sort((a, b) => {
+      const rankPerm = (l) => {
+        const isSup = l.role === 'supreme_admin' || l.role === 'admin_supremo';
+        if (isSup) return 2;
+        const p = l.permission_status || 'pending';
+        if (p === 'pending') return 0;
+        if (p === 'approved') return 1;
+        return 3;
+      };
+      const rpA = rankPerm(a), rpB = rankPerm(b);
+      if (rpA !== rpB) return rpA - rpB;
+      if (Boolean(b.is_online) !== Boolean(a.is_online)) return b.is_online ? 1 : -1;
+      return (b.id || 0) - (a.id || 0);
+    });
+
+    tbody.innerHTML = sortedLeads.map(l => {
       const isBlocked = l.status === 'blocked';
       const presence = l.presence || (l.is_online ? 'online' : 'offline');
       const isOnline = presence === 'online';
@@ -3103,7 +3203,7 @@
       const perm = isSupAdmin ? 'approved' : (l.permission_status || 'pending');
       const permLabel = isSupAdmin ? 'CHAVE MESTRA' : (perm === 'approved' ? 'APROVADO' : (perm === 'rejected' ? 'RECUSADO' : 'PENDENTE'));
       const codeStr = isSupAdmin ? '' : (l.access_code || '');
-      const safeVulgo = String(l.vulgo || '').replace(/'/g, "\\'");
+      const encVulgo = encodeURIComponent(String(l.vulgo || ''));
       return `
         <tr>
           <td>
@@ -3138,12 +3238,12 @@
           <td>
             <div class="table-actions-cell">
               ${!isSupAdmin && perm !== 'approved' ? `
-                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved', '${safeVulgo}')" title="Aprovar acesso do lead">
+                <button class="btn-table-action btn-perm-approve" onclick="window.setLeadPermission(${l.id}, 'approved', decodeURIComponent('${encVulgo}'))" title="Aprovar acesso do lead">
                   Aceitar
                 </button>
               ` : ''}
               ${!isSupAdmin && perm !== 'rejected' ? `
-                <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected', '${safeVulgo}')" title="Recusar acesso do usuário">
+                <button class="btn-table-action btn-perm-reject" onclick="window.setLeadPermission(${l.id}, 'rejected', decodeURIComponent('${encVulgo}'))" title="Recusar acesso do usuário">
                   Recusar
                 </button>
               ` : ''}
@@ -3340,19 +3440,20 @@
     }
   };
 
-  // Heartbeat de Sessão em Tempo Real (60s)
+  // Heartbeat de Sessão em Tempo Real (sincroniza permissão, tema, tokens e mensagens)
   function startLeadHeartbeat() {
     if (state.heartbeatTimer) clearInterval(state.heartbeatTimer);
+    let currentIntervalMs = 30000;
     const sendBeat = async () => {
       if (!state.currentLead || !state.currentLead.vulgo) return;
       try {
         const res = await fetch('/api/lead/heartbeat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildLeadHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             vulgo: state.currentLead.vulgo,
             tab: state.activeTab || 'consultador',
-            action: 'active',
+            action: state.isSearching ? 'searching' : 'active',
             since_message_id: state.sinceMessageId || 0
           })
         });
@@ -3360,16 +3461,35 @@
         const data = await res.json();
         if (data.kicked) {
           clearInterval(state.heartbeatTimer);
+          state.heartbeatTimer = null;
           state.currentLead = null;
+          state.leadToken = null;
           localStorage.removeItem('olx_lead_profile');
+          localStorage.removeItem('olx_lead_token');
           CyberShield.playSound('block');
           CyberShield.showToast(data.reason || "Sua sessão foi encerrada pelo Admin Supremo.", "error");
           openProfileModal(true);
           return;
         }
+        if (data.lead_token) {
+          state.leadToken = data.lead_token;
+          localStorage.setItem('olx_lead_token', data.lead_token);
+        } else if (data.lead && data.lead.permission_status !== 'approved' && data.lead.role !== 'supreme_admin') {
+          state.leadToken = null;
+          localStorage.removeItem('olx_lead_token');
+        }
+        if (data.is_supreme_admin && data.admin_token) {
+          state.adminToken = data.admin_token;
+          sessionStorage.setItem('olx_admin_token', data.admin_token);
+          localStorage.setItem('olx_admin_token', data.admin_token);
+          sessionStorage.setItem('olx_gate_unlocked', '1');
+          setAdminGateVisible(true, true);
+        }
         if (data.lead) {
+          const prevPerm = state.currentLead.permission_status;
+          const prevTheme = state.currentLead.preferred_theme;
           let changed = false;
-          ['role', 'avatar', 'vulgo', 'preferred_theme', 'bio', 'total_queries'].forEach(k => {
+          ['role', 'avatar', 'vulgo', 'preferred_theme', 'bio', 'total_queries', 'permission_status', 'access_code'].forEach(k => {
             if (data.lead[k] !== undefined && data.lead[k] !== state.currentLead[k]) {
               state.currentLead[k] = data.lead[k];
               changed = true;
@@ -3378,6 +3498,20 @@
           if (changed) {
             safeSetLocalStorage('olx_lead_profile', state.currentLead);
             updateLeadHeaderDisplay();
+          }
+          if (data.lead.preferred_theme && data.lead.preferred_theme !== prevTheme) {
+            applyTheme(data.lead.preferred_theme, false);
+          }
+          checkLeadPermissionGate(data.require_lead_approval !== false);
+          if (prevPerm === 'pending' && data.lead.permission_status === 'approved') {
+            CyberShield.playSound('success');
+            CyberShield.showToast('Acesso aprovado pelo Admin Supremo! Sistema liberado.', 'success');
+          }
+          const targetMs = (data.lead.permission_status === 'pending' && data.require_lead_approval !== false) ? 10000 : 30000;
+          if (targetMs !== currentIntervalMs) {
+            currentIntervalMs = targetMs;
+            clearInterval(state.heartbeatTimer);
+            state.heartbeatTimer = setInterval(sendBeat, currentIntervalMs);
           }
         }
         if (Array.isArray(data.messages) && data.messages.length > 0) {
@@ -3389,7 +3523,7 @@
       } catch (_) { }
     };
     sendBeat();
-    state.heartbeatTimer = setInterval(sendBeat, 60000);
+    state.heartbeatTimer = setInterval(sendBeat, currentIntervalMs);
   }
 
   async function loadAdminNotifications() {
@@ -3850,7 +3984,7 @@
     }
 
     // Faixas Rápidas de Preço
-    const pricePresets = document.querySelectorAll('.price-preset-chip');
+    const pricePresets = document.querySelectorAll('#price-presets-group .price-preset-chip');
     if (pricePresets.length > 0) {
       pricePresets.forEach(chip => {
         chip.addEventListener('click', () => {
@@ -3858,8 +3992,11 @@
           chip.classList.add('active');
           const minVal = chip.dataset.min || '';
           const maxVal = chip.dataset.max || '';
-          if (minPriceInput) minPriceInput.value = minVal;
-          if (maxPriceInput) maxPriceInput.value = maxVal;
+          if (minPriceInput) minPriceInput.value = minVal ? Number(minVal).toLocaleString('pt-BR') : '';
+          if (maxPriceInput) maxPriceInput.value = maxVal ? Number(maxVal).toLocaleString('pt-BR') : '';
+          if (typeof window.syncPriceSliderFromValue === 'function') {
+            window.syncPriceSliderFromValue(maxVal ? Number(maxVal) : 0);
+          }
           CyberShield.playSound('click');
         });
       });
@@ -3875,7 +4012,7 @@
       if (maxPriceInput) maxPriceInput.addEventListener('input', syncPresetFromInputs);
     }
 
-    // Botão Limpar Todos os Filtros
+    // Botão Limpar Todos os Filtros (100% sincronizado com dropdowns, slider e bairro)
     const btnResetFilters = document.getElementById('btn-reset-all-filters');
     if (btnResetFilters) {
       btnResetFilters.addEventListener('click', () => {
@@ -3883,6 +4020,14 @@
         if (minPriceInput) minPriceInput.value = '';
         if (maxPriceInput) maxPriceInput.value = '';
         if (neighborhoodInput) neighborhoodInput.value = '';
+        if (pagesInput) {
+          pagesInput.value = 1;
+          pagesInput.dispatchEvent(new Event('blur'));
+        }
+        if (newSellersCheck && newSellersCheck.checked) {
+          newSellersCheck.checked = false;
+          newSellersCheck.dispatchEvent(new Event('change'));
+        }
         state.selectedState = 'BR';
         state.selectedCity = '';
         state.selectedNeighborhood = '';
@@ -3898,8 +4043,25 @@
         if (catSel) catSel.value = 'todas';
         if (sortSel) sortSel.value = 'recent';
 
+        if (state.dropdowns) {
+          if (state.dropdowns.state) state.dropdowns.state.setValue('BR', true);
+          updateCityDropdown('BR');
+          if (state.dropdowns.category) state.dropdowns.category.setValue('todas', true);
+          if (state.dropdowns.sort) state.dropdowns.sort.setValue('recent', true);
+        }
+
+        const aiBar = document.getElementById('ai-category-detector-bar');
+        if (aiBar) aiBar.classList.add('hidden');
+        const clearNeighBtn = document.getElementById('btn-clear-neighborhood');
+        if (clearNeighBtn) {
+          clearNeighBtn.classList.add('hidden');
+          clearNeighBtn.style.display = 'none';
+        }
+
         pricePresets.forEach(c => c.classList.toggle('active', (c.dataset.min || '') === '' && (c.dataset.max || '') === ''));
-        if (typeof window.initCustomDropdowns === 'function') window.initCustomDropdowns();
+        if (typeof window.syncPriceSliderFromValue === 'function') {
+          window.syncPriceSliderFromValue(0);
+        }
         if (typeof window.updateNeighborhoodSuggestions === 'function') window.updateNeighborhoodSuggestions();
         CyberShield.playSound('click');
         CyberShield.showToast('Filtros restaurados para o padrão.', 'info');
@@ -4009,9 +4171,7 @@
           document.querySelectorAll('.neighborhood-chip').forEach(c => c.classList.remove('selected'));
           chip.classList.add('selected');
 
-          if (typeof showCyberToast === 'function') {
-            showCyberToast(`Bairro ${displayName} selecionado manualmente!`, 'info');
-          }
+          CyberShield.showToast(`Bairro ${displayName} selecionado manualmente!`, 'info');
         });
 
         chipsList.appendChild(chip);
@@ -4025,9 +4185,7 @@
         btnAutoNeighborhood.classList.toggle('active', state.neighborhoodAutoMode);
 
         if (state.neighborhoodAutoMode) {
-          if (typeof showCyberToast === 'function') {
-            showCyberToast("Modo Automático: A melhor escolha de bairro é definida automaticamente!", "success");
-          }
+          CyberShield.showToast("Modo Automático: A melhor escolha de bairro é definida automaticamente!", "success");
           window.updateNeighborhoodSuggestions();
         } else {
           if (selectionModeLabel) {
@@ -4240,10 +4398,7 @@
         try {
           const res = await fetch('/api/auth/request-code', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Lead-Vulgo': state.currentLead.vulgo
-            },
+            headers: buildLeadHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ vulgo: state.currentLead.vulgo })
           });
           const data = await res.json();

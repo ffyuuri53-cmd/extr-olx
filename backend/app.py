@@ -2,6 +2,7 @@ import os
 import re
 import hmac
 import time
+import asyncio
 from fastapi import FastAPI, Request, HTTPException, Depends, Header
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -32,6 +33,7 @@ from .security import (
 )
 from .scraper import build_olx_url, fetch_olx_html, parse_search_ads, validate_single_ad, search_olx_advanced, extract_with_geckoapi, clear_scraper_caches
 from .ai_engine import analyze_lead_intelligence, synthesize_with_gemini
+from .search_queue import search_coordinator
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -135,6 +137,7 @@ class SearchPayload(BaseModel):
     only_new_sellers: Optional[bool] = False
     only_with_contact: Optional[bool] = False
     max_seller_ads_180d: Optional[int] = 3
+    ticket_id: Optional[str] = ""
 
 class ValidateAdPayload(BaseModel):
     ad_url: str
@@ -359,7 +362,10 @@ async def register_or_login(payload: Optional[AuthPayload] = None, request: Requ
     else:
         lead = get_or_create_lead(clean_vulgo, avatar, client_ip, user_agent, preferred_theme=pref_theme, bio=bio)
 
-    token = generate_session_token(clean_vulgo, role="lead")
+    is_supreme = lead.get("role") in ("supreme_admin", "admin_supremo")
+    sys_cfg = get_system_settings()
+    req_approval = sys_cfg.get("require_lead_approval", "1") == "1"
+    token = generate_session_token(clean_vulgo, role="lead_approved" if (is_supreme or lead.get("permission_status") == "approved") else "lead")
     if lead.get("permission_status") == "pending":
         try:
             create_admin_notification(
@@ -372,17 +378,28 @@ async def register_or_login(payload: Optional[AuthPayload] = None, request: Requ
         except Exception:
             pass
     log_system_event("LEAD_AUTHENTICATED", f"Lead autenticado / atualizado com sucesso: {clean_vulgo}", client_ip)
-    return {
+    resp = {
         "success": True,
         "lead": lead,
-        "token": token
+        "token": token,
+        "require_lead_approval": req_approval,
     }
+    if is_supreme or lead.get("permission_status") == "approved":
+        resp["lead_token"] = token
+    if is_supreme:
+        resp["is_supreme_admin"] = True
+        resp["admin_token"] = generate_session_token(clean_vulgo, role="admin_supremo")
+    return resp
 
 @app.api_route("/api/auth/request-code", methods=["POST", "OPTIONS"])
-async def request_lead_access_code(request: Request, x_lead_vulgo: Optional[str] = Header(None)):
+async def request_lead_access_code(
+    request: Request,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+):
     if request.method == "OPTIONS":
         return Response(status_code=200)
-    vulgo = (x_lead_vulgo or "").strip()
+    vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
     if not vulgo:
         try:
             body = await request.json()
@@ -394,7 +411,13 @@ async def request_lead_access_code(request: Request, x_lead_vulgo: Optional[str]
     client_ip = request.client.host if request.client else "127.0.0.1"
     lead = get_or_create_lead(vulgo, DEFAULT_AVATAR_URI, ip=client_ip, user_agent=request.headers.get("User-Agent", ""))
     if lead.get("permission_status") == "approved" and lead.get("access_code"):
-        return {"success": True, "already_approved": True, "lead": lead, "message": f"Seu acesso já está aprovado! Código: {lead['access_code']}"}
+        return {
+            "success": True,
+            "already_approved": True,
+            "lead": lead,
+            "lead_token": generate_session_token(lead["vulgo"], role="lead_approved"),
+            "message": f"Seu acesso já está aprovado! Código: {lead['access_code']}"
+        }
     try:
         create_admin_notification(
             notif_type="NEW_LEAD_PERMISSION_REQUEST",
@@ -409,33 +432,40 @@ async def request_lead_access_code(request: Request, x_lead_vulgo: Optional[str]
     return {"success": True, "already_approved": False, "lead": lead, "message": "Solicitação enviada ao Admin Supremo!"}
 
 @app.api_route("/api/auth/login-by-code", methods=["POST", "OPTIONS"])
-async def login_by_access_code(payload: CodeLoginPayload, request: Request, x_lead_vulgo: Optional[str] = Header(None)):
+async def login_by_access_code(
+    payload: CodeLoginPayload,
+    request: Request,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+):
     if request.method == "OPTIONS":
         return Response(status_code=200)
     raw_input = (payload.access_code or "").strip()
     if not raw_input or len(raw_input) < 4:
         raise HTTPException(status_code=400, detail="Código de acesso inválido.")
     client_ip = request.client.host if request.client else "127.0.0.1"
+    header_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
 
     # Se o usuário inseriu a Senha Secreta Suprema (197826ng), promove e libera como Admin Supremo imediatamente
     if hmac.compare_digest(raw_input, ADMIN_SECRET_KEY) or hmac.compare_digest(raw_input, "197826ng"):
-        target_vulgo = (x_lead_vulgo or payload.vulgo or "").strip() or "ADMIN_SUPREMO"
+        target_vulgo = (header_vulgo or payload.vulgo or "").strip() or "ADMIN_SUPREMO"
         promote_lead_to_supreme_admin(target_vulgo)
         promoted_lead = get_lead_by_vulgo(target_vulgo)
         admin_token = generate_session_token(target_vulgo, role="admin_supremo")
-        lead_token = generate_session_token(target_vulgo, role="lead")
+        lead_token = generate_session_token(target_vulgo, role="lead_approved")
         log_system_event("ADMIN_SUPREMO_CODE_UNLOCK", f"Operador '{target_vulgo}' autenticado como Admin Supremo via senha secreta", client_ip)
         return {
             "success": True,
             "is_supreme_admin": True,
             "admin_token": admin_token,
             "lead": promoted_lead,
-            "token": lead_token
+            "token": lead_token,
+            "lead_token": lead_token,
         }
 
     code = raw_input.upper()
     lead = get_lead_by_access_code(code)
-    target_vulgo = (x_lead_vulgo or payload.vulgo or "").strip()
+    target_vulgo = (header_vulgo or payload.vulgo or "").strip()
 
     # Fallback stateless cross-instance: valida código de 6 dígitos derivado por HMAC para o vulgo
     if not lead and target_vulgo and hmac.compare_digest(code, derive_access_code(target_vulgo)):
@@ -454,14 +484,23 @@ async def login_by_access_code(payload: CodeLoginPayload, request: Request, x_le
     if lead.get("permission_status") == "rejected":
         raise HTTPException(status_code=403, detail="Acesso recusado pelo Admin Supremo.")
     lead = get_or_create_lead(lead["vulgo"], lead.get("avatar") or DEFAULT_AVATAR_URI, ip=client_ip, user_agent=request.headers.get("User-Agent", ""), access_code=code)
-    token = generate_session_token(lead["vulgo"], role="lead")
+    is_approved_or_sup = lead.get("permission_status") == "approved" or lead.get("role") in ("supreme_admin", "admin_supremo")
+    token = generate_session_token(lead["vulgo"], role="lead_approved" if is_approved_or_sup else "lead")
     log_system_event("LEAD_CODE_LOGIN", f"Lead '{lead['vulgo']}' recuperou acesso via código pessoal", client_ip)
-    return {"success": True, "is_supreme_admin": False, "lead": lead, "token": token}
+    resp = {"success": True, "is_supreme_admin": False, "lead": lead, "token": token}
+    if is_approved_or_sup:
+        resp["lead_token"] = token
+    return resp
 
 # Edição Avançada do Perfil do Lead (Atualização de Vulgo e Avatar)
 @app.api_route("/api/lead/update-profile", methods=["POST", "PUT", "OPTIONS"])
 @app.api_route("/api/lead/update-profile/", methods=["POST", "PUT", "OPTIONS"])
-async def handle_update_profile(request: Request, payload: Optional[UpdateProfilePayload] = None, x_lead_vulgo: Optional[str] = Header(None)):
+async def handle_update_profile(
+    request: Request,
+    payload: Optional[UpdateProfilePayload] = None,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+):
     if request.method == "OPTIONS":
         return Response(status_code=200)
     if payload is None:
@@ -483,7 +522,7 @@ async def handle_update_profile(request: Request, payload: Optional[UpdateProfil
     if clean_new_v.lower() in reserved_names:
         raise HTTPException(status_code=400, detail="Este vulgo é reservado pelo sistema.")
 
-    old_v = (payload.old_vulgo or x_lead_vulgo or "").strip()
+    old_v = (payload.old_vulgo or _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc) or "").strip()
     client_ip = request.client.host if request.client else "127.0.0.1"
     user_agent = request.headers.get("User-Agent", "")
 
@@ -498,13 +537,21 @@ async def handle_update_profile(request: Request, payload: Optional[UpdateProfil
             bio=payload.bio,
             preferences_json=payload.preferences_json,
         )
-        token = generate_session_token(clean_new_v, role="lead")
+        is_supreme = updated_lead.get("role") in ("supreme_admin", "admin_supremo")
+        is_approved = is_supreme or updated_lead.get("permission_status") == "approved"
+        token = generate_session_token(clean_new_v, role="lead_approved" if is_approved else "lead")
         log_system_event("LEAD_PROFILE_UPDATED", f"Perfil do lead atualizado: {old_v} -> {clean_new_v}", client_ip)
-        return {
+        resp = {
             "success": True,
             "lead": updated_lead,
-            "token": token
+            "token": token,
         }
+        if is_approved:
+            resp["lead_token"] = token
+        if is_supreme:
+            resp["is_supreme_admin"] = True
+            resp["admin_token"] = generate_session_token(clean_new_v, role="admin_supremo")
+        return resp
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
@@ -529,6 +576,7 @@ async def get_current_lead(
     x_lead_vulgo: Optional[str] = Header(None),
     x_lead_vulgo_enc: Optional[str] = Header(None),
     x_access_code: Optional[str] = Header(None),
+    x_lead_token: Optional[str] = Header(None),
     authorization: Optional[str] = Header(None),
 ):
     resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
@@ -542,6 +590,13 @@ async def get_current_lead(
         if sess and sess.get("role") == "admin_supremo":
             admin_sess = sess
 
+    lead_token_valid = False
+    if x_lead_token:
+        lt_sess = verify_session_token(x_lead_token.strip())
+        if lt_sess and lt_sess.get("role") == "lead_approved":
+            if (lt_sess.get("vulgo") or "").strip().lower() == resolved_vulgo.strip().lower():
+                lead_token_valid = True
+
     lead = get_lead_by_vulgo(resolved_vulgo)
     if not lead:
         if is_lead_blocked(resolved_vulgo):
@@ -554,6 +609,9 @@ async def get_current_lead(
 
     if lead["status"] == "blocked":
         raise HTTPException(status_code=403, detail="Acesso bloqueado pelo Admin Supremo.")
+
+    if lead_token_valid and lead.get("permission_status") == "pending":
+        lead = set_lead_permission(lead["id"], "approved", vulgo=resolved_vulgo) or lead
 
     if admin_sess and lead.get("role") not in ("supreme_admin", "admin_supremo"):
         promote_lead_to_supreme_admin(resolved_vulgo)
@@ -605,6 +663,37 @@ def _enforce_lead_permission(x_lead_vulgo: Optional[str], authorization: Optiona
         raise HTTPException(status_code=403, detail="Acesso pendente de aprovação pelo Admin Supremo.")
     raise HTTPException(status_code=403, detail="Seu acesso está aguardando aprovação do Admin Supremo.")
 
+# Fila Inteligente & Cooldown de Pesquisas (Multi-Lead sem falhas)
+@app.post("/api/search/acquire")
+async def acquire_search_slot(
+    request: Request,
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+    x_lead_token: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    _enforce_lead_permission(resolved_vulgo, authorization, x_lead_token)
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    return await search_coordinator.acquire(vulgo=resolved_vulgo, ip=client_ip)
+
+
+@app.get("/api/search/ticket/{ticket_id}")
+async def poll_search_ticket(ticket_id: str):
+    return await search_coordinator.poll(ticket_id)
+
+
+@app.delete("/api/search/ticket/{ticket_id}")
+async def cancel_search_ticket(ticket_id: str):
+    cancelled = await search_coordinator.cancel(ticket_id)
+    return {"cancelled": cancelled}
+
+
+@app.get("/api/search/queue-status")
+async def get_search_queue_status():
+    return await search_coordinator.get_status()
+
+
 # Consultador OLX Brasil (Busca com Filtros Avançados e Cálculo de Preço Médio)
 @app.api_route("/api/search", methods=["GET", "POST", "OPTIONS"])
 @app.api_route("/api/search/", methods=["GET", "POST", "OPTIONS"])
@@ -641,13 +730,14 @@ async def search_olx(
                 fetch_full_descriptions=qp.get("fetch_full_descriptions", "false").lower() in ["true", "1"],
                 only_new_sellers=qp.get("only_new_sellers", "false").lower() in ["true", "1"],
                 only_with_contact=qp.get("only_with_contact", "false").lower() in ["true", "1"],
-                max_seller_ads_180d=int(qp.get("max_seller_ads_180d", 3))
+                max_seller_ads_180d=int(qp.get("max_seller_ads_180d", 3)),
+                ticket_id=qp.get("ticket_id", ""),
             )
     lead = None
-    if x_lead_vulgo:
-        if is_lead_blocked(x_lead_vulgo):
+    if resolved_vulgo:
+        if is_lead_blocked(resolved_vulgo):
             raise HTTPException(status_code=403, detail="Acesso bloqueado.")
-        lead = get_lead_by_vulgo(x_lead_vulgo)
+        lead = get_lead_by_vulgo(resolved_vulgo)
 
     client_ip = request.client.host if request.client else "127.0.0.1"
 
@@ -664,8 +754,14 @@ async def search_olx(
         page=1
     )
 
+    claimed_ticket_id = await search_coordinator.claim_for_execution(
+        payload.ticket_id or "",
+        vulgo=resolved_vulgo,
+        ip=client_ip,
+    )
     try:
-        data = search_olx_advanced(
+        data = await asyncio.to_thread(
+            search_olx_advanced,
             keyword=payload.keyword or "",
             state_uf=payload.state_uf or "BR",
             category_id=payload.category_id or "todas",
@@ -727,6 +823,8 @@ async def search_olx(
         if "ScraperAPI" not in err_msg:
             log_system_event("SCRAPER_NOTICE", f"Busca OLX: {err_msg[:120]}", client_ip)
         raise HTTPException(status_code=502, detail=f"Servidores da OLX responderam com instabilidade momentânea. Tente novamente em instantes.")
+    finally:
+        await search_coordinator.release(claimed_ticket_id, vulgo=resolved_vulgo, ip=client_ip)
 
 # Validador de Anúncio Individual OLX Brasil
 @app.post("/api/validate-ad")
@@ -753,7 +851,7 @@ async def validate_ad(
         raise HTTPException(status_code=400, detail="URL do anúncio obrigatória.")
 
     try:
-        report = validate_single_ad(ad_url)
+        report = await asyncio.to_thread(validate_single_ad, ad_url)
 
         # Loga a validação no histórico do Admin Supremo
         lead_id = lead["id"] if lead else None
@@ -815,10 +913,14 @@ async def ai_analyze_ad(payload: AIAnalyzePayload):
 
 # Histórico do próprio Lead
 @app.get("/api/lead/my-history")
-async def get_my_history(x_lead_vulgo: Optional[str] = Header(None)):
-    if not x_lead_vulgo:
+async def get_my_history(
+    x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
+):
+    resolved_vulgo = _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
+    if not resolved_vulgo:
         raise HTTPException(status_code=401, detail="Não identificado.")
-    history = list_puxadas(limit=50, vulgo=x_lead_vulgo)
+    history = list_puxadas(limit=50, vulgo=resolved_vulgo)
     return {"history": history}
 
 # Verificação da Porta de Acesso Secreta (sem expor o caminho no frontend)
@@ -880,7 +982,10 @@ async def admin_login(payload: Optional[AdminLoginPayload] = None, request: Requ
     if hmac.compare_digest(key, ADMIN_SECRET_KEY) or hmac.compare_digest(key, "197826ng"):
         reset_admin_auth_failures(client_ip)
         # Se veio com header de vulgo de lead, promove este lead a Admin Supremo oficial
-        lead_vulgo = request.headers.get("X-Lead-Vulgo") or ""
+        lead_vulgo = _decode_vulgo(
+            request.headers.get("X-Lead-Vulgo"),
+            request.headers.get("X-Lead-Vulgo-Enc"),
+        )
         promoted_lead = None
         if lead_vulgo:
             promote_lead_to_supreme_admin(lead_vulgo)
@@ -1448,10 +1553,14 @@ async def admin_toggle_token(token_id: int, auth: bool = Depends(verify_admin_au
 # HEARTBEAT DE SESSÃO DO LEAD - SINCRONIZAÇÃO EM TEMPO REAL
 # ==========================================================
 @app.post("/api/lead/heartbeat")
-async def lead_heartbeat(payload: LeadHeartbeatPayload, request: Request):
+async def lead_heartbeat(
+    payload: LeadHeartbeatPayload,
+    request: Request,
+    x_lead_token: Optional[str] = Header(None),
+):
     """
-    Recebe heartbeat do lead a cada ~60s. Atualiza presença, retorna
-    session_version (para detectar kick/logout forçado) e mensagens pendentes.
+    Recebe heartbeat do lead. Atualiza presença, retorna
+    session_version (para detectar kick/logout forçado), status de permissão e mensagens.
     """
     vulgo = (payload.vulgo or "").strip()
     if not vulgo:
@@ -1485,6 +1594,12 @@ async def lead_heartbeat(payload: LeadHeartbeatPayload, request: Request):
         else:
             return {"kicked": True, "reason": "Sessão não reconhecida. Faça login novamente."}
 
+    if lead.get("permission_status") == "pending" and x_lead_token:
+        lt_sess = verify_session_token(x_lead_token.strip())
+        if lt_sess and lt_sess.get("role") == "lead_approved":
+            if (lt_sess.get("vulgo") or "").strip().lower() == vulgo.lower():
+                lead = set_lead_permission(lead["id"], "approved", vulgo=vulgo) or lead
+
     # Verifica se o admin forçou disconnect (session_version aumentada)
     is_disconnected = lead.get("is_disconnected", 0)
     session_version = lead.get("session_version", 0)
@@ -1495,20 +1610,34 @@ async def lead_heartbeat(payload: LeadHeartbeatPayload, request: Request):
         limit=10,
     )
 
-    return {
+    is_supreme = lead.get("role") in ("supreme_admin", "admin_supremo")
+    is_approved = is_supreme or (lead.get("permission_status") == "approved")
+    sys_cfg = get_system_settings()
+    req_approval = sys_cfg.get("require_lead_approval", "1") == "1"
+
+    resp = {
         "ok": True,
         "session_version": session_version,
         "kicked": bool(is_disconnected),
         "messages": messages,
+        "require_lead_approval": req_approval,
         "lead": {
             "vulgo": lead.get("vulgo"),
             "avatar": lead.get("avatar"),
             "role": lead.get("role", "lead"),
+            "permission_status": lead.get("permission_status", "pending"),
+            "access_code": lead.get("access_code", ""),
             "preferred_theme": lead.get("preferred_theme", "dark"),
             "bio": lead.get("bio", ""),
             "total_queries": lead.get("total_queries", 0),
         }
     }
+    if is_approved:
+        resp["lead_token"] = generate_session_token(lead.get("vulgo") or vulgo, role="lead_approved")
+    if is_supreme:
+        resp["is_supreme_admin"] = True
+        resp["admin_token"] = generate_session_token(lead.get("vulgo") or vulgo, role="admin_supremo")
+    return resp
 
 # Sincronização imediata de preferências pessoais (tema, bio, filtros)
 @app.post("/api/lead/preferences")
@@ -1531,12 +1660,13 @@ async def sync_lead_preferences(payload: LeadPreferencesPayload):
 # Mensagens recebidas pelo lead (SSE alternativo — polling)
 @app.get("/api/lead/messages")
 async def lead_get_messages(
-    vulgo: str,
+    vulgo: str = "",
     since_id: int = 0,
     request: Request = None,
     x_lead_vulgo: Optional[str] = Header(None),
+    x_lead_vulgo_enc: Optional[str] = Header(None),
 ):
-    resolved_vulgo = vulgo or x_lead_vulgo or ""
+    resolved_vulgo = (vulgo or "").strip() or _decode_vulgo(x_lead_vulgo, x_lead_vulgo_enc)
     if not resolved_vulgo:
         raise HTTPException(status_code=400, detail="vulgo obrigatório")
     msgs = list_recent_lead_messages(vulgo=resolved_vulgo, since_id=since_id, limit=20)

@@ -2,6 +2,8 @@ import time
 import hmac
 import hashlib
 import json
+import base64
+from urllib.parse import unquote
 from typing import Optional
 from fastapi import Request, Response, HTTPException, status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -130,8 +132,20 @@ class CyberShieldMiddleware(BaseHTTPMiddleware):
         ip_data["requests"].append(now)
         RATE_LIMIT_BUCKET[client_ip] = ip_data
 
-        # 6. Lead bloqueado
-        lead_vulgo = request.headers.get("X-Lead-Vulgo")
+        # 6. Lead bloqueado (decodifica UTF-8 seguro para vulgos com acento)
+        raw_enc = request.headers.get("X-Lead-Vulgo-Enc")
+        raw_vulgo = request.headers.get("X-Lead-Vulgo")
+        lead_vulgo = ""
+        if raw_enc:
+            try:
+                lead_vulgo = unquote(raw_enc).strip()
+            except Exception:
+                lead_vulgo = ""
+        if not lead_vulgo and raw_vulgo:
+            try:
+                lead_vulgo = unquote(raw_vulgo).strip()
+            except Exception:
+                lead_vulgo = raw_vulgo.strip()
         if lead_vulgo and is_lead_blocked(lead_vulgo):
             return JSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -178,11 +192,24 @@ def _require_admin_secret() -> str:
         raise RuntimeError("ADMIN_SECRET_KEY não configurada no ambiente.")
     return ADMIN_SECRET_KEY
 
+def _encode_token_vulgo(vulgo: str) -> str:
+    raw = str(vulgo or "").strip().encode("utf-8")
+    return "b64_" + base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _decode_token_vulgo(encoded: str) -> str:
+    if encoded.startswith("b64_"):
+        b64 = encoded[4:]
+        pad = "=" * (-len(b64) % 4)
+        return base64.urlsafe_b64decode((b64 + pad).encode("ascii")).decode("utf-8")
+    return encoded
+
+
 def generate_session_token(vulgo: str, role: str = "lead") -> str:
-    """Gera token HMAC-SHA256 com timestamp e role."""
+    """Gera token HMAC-SHA256 ASCII-safe com timestamp e role."""
     secret = _require_admin_secret()
     timestamp = str(int(time.time()))
-    safe_vulgo = str(vulgo or "").strip()
+    safe_vulgo = _encode_token_vulgo(str(vulgo or "").strip())
     safe_role = str(role or "lead").strip().lower()
     payload = f"{safe_vulgo}:{safe_role}:{timestamp}"
     signature = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
@@ -195,15 +222,15 @@ def verify_session_token(token: str, max_age_seconds: int = 14400) -> Optional[d
     try:
         parts = token.rsplit(".", 3)
         if len(parts) == 4:
-            vulgo, role, timestamp_str, signature = parts
-            payload = f"{vulgo}:{role}:{timestamp_str}"
+            enc_vulgo, role, timestamp_str, signature = parts
+            payload = f"{enc_vulgo}:{role}:{timestamp_str}"
             expected_sig = hmac.new(ADMIN_SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()
             if not hmac.compare_digest(signature, expected_sig):
                 return None
             ts = int(timestamp_str)
             if time.time() - ts > max_age_seconds:
                 return None
-            return {"vulgo": vulgo, "role": role}
+            return {"vulgo": _decode_token_vulgo(enc_vulgo), "role": role}
         # Compatibilidade legada: vulgo.timestamp.signature
         if len(parts) == 3:
             vulgo, timestamp_str, signature = parts

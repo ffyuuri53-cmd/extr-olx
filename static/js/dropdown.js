@@ -87,12 +87,12 @@ window.CyberDropdown = (function() {
       }
     }
 
-    function setValue(val) {
+    function setValue(val, silent = false) {
       currentVal = val;
       hiddenInput.value = val;
       updateTriggerText();
       renderList(items);
-      onChange(val);
+      if (!silent) onChange(val);
     }
 
     function open() {

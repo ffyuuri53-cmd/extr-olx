@@ -71,9 +71,21 @@ def _kv_upsert_into_sqlite(data: dict):
     cursor = conn.cursor()
     v = data["vulgo"].strip()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
-    cursor.execute("SELECT id FROM leads WHERE vulgo = ? COLLATE NOCASE", (v,))
+    cursor.execute("SELECT id, permission_status, access_code FROM leads WHERE vulgo = ? COLLATE NOCASE", (v,))
     row = cursor.fetchone()
     if row:
+        existing_perm = (row["permission_status"] if "permission_status" in row.keys() else "pending") or "pending"
+        incoming_perm = data.get("permission_status")
+        # Nunca rebaixa um lead já aprovado no banco local para 'pending' via pull antigo
+        if existing_perm == "approved" and incoming_perm == "pending":
+            final_perm = "approved"
+        else:
+            final_perm = incoming_perm or existing_perm
+
+        existing_code = (row["access_code"] if "access_code" in row.keys() else "") or ""
+        incoming_code = data.get("access_code")
+        final_code = incoming_code if (incoming_code and final_perm != "rejected") else ("" if final_perm == "rejected" else existing_code)
+
         cursor.execute("""
             UPDATE leads
             SET avatar = CASE WHEN ? != '' THEN ? ELSE avatar END,
@@ -82,14 +94,14 @@ def _kv_upsert_into_sqlite(data: dict):
                 last_login = COALESCE(?, last_login),
                 last_activity = COALESCE(?, last_activity),
                 ip_address = COALESCE(?, ip_address),
-                permission_status = COALESCE(?, permission_status),
-                access_code = COALESCE(?, access_code)
+                permission_status = ?,
+                access_code = ?
             WHERE id = ?
         """, (
             data.get("avatar") or "", data.get("avatar") or "",
             data.get("role"), data.get("status"), data.get("last_login"),
             data.get("last_activity"), data.get("ip_address"),
-            data.get("permission_status"), data.get("access_code"), row["id"]
+            final_perm, final_code, row["id"]
         ))
     else:
         cursor.execute("""
@@ -371,9 +383,10 @@ def generate_unique_access_code(cursor=None, vulgo: str = "") -> str:
     return str(secrets.randbelow(900000) + 100000)
 
 def get_or_create_lead(vulgo: str, avatar: str, ip: str = "127.0.0.1", user_agent: str = "", preferred_theme: str = "", bio: str = "", access_code: str = ""):
+    vulgo = vulgo.strip()
+    _kv_pull_lead(vulgo)
     conn = get_connection()
     cursor = conn.cursor()
-    vulgo = vulgo.strip()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
     cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (vulgo,))
@@ -484,7 +497,11 @@ def update_lead_profile(old_vulgo: str, new_vulgo: str, avatar: str = "", ip: st
         cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
         updated = dict(cursor.fetchone())
         updated["recognized"] = True
+        old_row_vulgo = row["vulgo"]
         conn.close()
+        if old_row_vulgo and old_row_vulgo.lower() != new_vulgo.lower():
+            _kv_delete_lead(old_row_vulgo)
+        _kv_push_lead(updated)
         return updated
     else:
         conn.close()
@@ -579,6 +596,7 @@ def list_leads():
 def touch_lead_activity(vulgo: str, ip: str = "", user_agent: str = "", action: str = "", tab: str = "") -> Optional[dict]:
     if not vulgo:
         return None
+    _kv_pull_lead(vulgo)
     conn = get_connection()
     cursor = conn.cursor()
     now_str = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -607,6 +625,7 @@ def touch_lead_activity(vulgo: str, ip: str = "", user_agent: str = "", action: 
     cursor.execute("SELECT * FROM leads WHERE id = ?", (row["id"],))
     updated = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(updated)
     return updated
 
 def disconnect_lead(lead_id: int) -> Optional[dict]:
@@ -630,11 +649,21 @@ def disconnect_lead(lead_id: int) -> Optional[dict]:
     cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
     updated = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(updated)
     return updated
 
 def update_lead_role(lead_id: int, role: str) -> Optional[dict]:
-    safe_role = role.strip().lower()
-    if safe_role not in ("lead", "vip", "moderador", "admin_supremo"):
+    raw_role = (role or "").strip().lower()
+    role_aliases = {
+        "lead": "lead",
+        "vip": "vip",
+        "moderator": "moderator",
+        "moderador": "moderator",
+        "supreme_admin": "supreme_admin",
+        "admin_supremo": "supreme_admin",
+    }
+    safe_role = role_aliases.get(raw_role)
+    if not safe_role:
         raise ValueError("Função inválida.")
     conn = get_connection()
     cursor = conn.cursor()
@@ -643,17 +672,25 @@ def update_lead_role(lead_id: int, role: str) -> Optional[dict]:
     if not row:
         conn.close()
         return None
-    cursor.execute("UPDATE leads SET role = ? WHERE id = ?", (safe_role, lead_id))
+    if safe_role == "supreme_admin":
+        code = (row["access_code"] if "access_code" in row.keys() else "") or generate_unique_access_code(cursor, vulgo=row["vulgo"])
+        cursor.execute(
+            "UPDATE leads SET role = ?, permission_status = 'approved', access_code = ?, status = 'active' WHERE id = ?",
+            (safe_role, code, lead_id)
+        )
+    else:
+        cursor.execute("UPDATE leads SET role = ? WHERE id = ?", (safe_role, lead_id))
     conn.commit()
     cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
     updated = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(updated)
     return updated
 
 def toggle_lead_block(lead_id: int):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT status FROM leads WHERE id = ?", (lead_id,))
+    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
     row = cursor.fetchone()
     if not row:
         conn.close()
@@ -661,7 +698,10 @@ def toggle_lead_block(lead_id: int):
     new_status = "blocked" if row["status"] == "active" else "active"
     cursor.execute("UPDATE leads SET status = ? WHERE id = ?", (new_status, lead_id))
     conn.commit()
+    cursor.execute("SELECT * FROM leads WHERE id = ?", (lead_id,))
+    updated = dict(cursor.fetchone())
     conn.close()
+    _kv_push_lead(updated)
     return new_status
 
 def delete_lead(lead_id: int):
@@ -717,6 +757,7 @@ def promote_lead_to_supreme_admin(vulgo: str) -> bool:
 def is_lead_blocked(vulgo: str) -> bool:
     if not vulgo:
         return False
+    _kv_pull_lead(vulgo)
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT status FROM leads WHERE vulgo = ? COLLATE NOCASE", (vulgo.strip(),))
@@ -729,7 +770,7 @@ def is_lead_blocked(vulgo: str) -> bool:
 def increment_lead_queries(vulgo: str):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE leads SET total_queries = total_queries + 1 WHERE vulgo = ?", (vulgo,))
+    cursor.execute("UPDATE leads SET total_queries = total_queries + 1 WHERE vulgo = ? COLLATE NOCASE", (vulgo,))
     conn.commit()
     conn.close()
 
@@ -754,17 +795,24 @@ def log_puxada(lead_id: int, vulgo: str, tipo: str, termo: str = "", uf: str = "
     ))
     conn.commit()
 
+    updated_lead = None
     if vulgo:
-        cursor.execute("UPDATE leads SET total_queries = total_queries + 1 WHERE vulgo = ?", (vulgo,))
+        cursor.execute("UPDATE leads SET total_queries = total_queries + 1 WHERE vulgo = ? COLLATE NOCASE", (vulgo,))
         conn.commit()
+        cursor.execute("SELECT * FROM leads WHERE vulgo = ? COLLATE NOCASE", (vulgo,))
+        row = cursor.fetchone()
+        if row:
+            updated_lead = dict(row)
 
     conn.close()
+    if updated_lead:
+        _kv_push_lead(updated_lead)
 
 def list_puxadas(limit: int = 150, vulgo: str = None):
     conn = get_connection()
     cursor = conn.cursor()
     if vulgo:
-        cursor.execute("SELECT * FROM puxadas WHERE vulgo = ? ORDER BY id DESC LIMIT ?", (vulgo, limit))
+        cursor.execute("SELECT * FROM puxadas WHERE vulgo = ? COLLATE NOCASE ORDER BY id DESC LIMIT ?", (vulgo, limit))
     else:
         cursor.execute("SELECT * FROM puxadas ORDER BY id DESC LIMIT ?", (limit,))
     puxadas = [dict(r) for r in cursor.fetchall()]
@@ -1640,7 +1688,7 @@ def reset_system_all_data() -> dict:
         cursor.execute("UPDATE leads SET total_queries = 0")
 
         # 4. Preserva contas administrativas; remove demais leads (reset operacional)
-        cursor.execute("DELETE FROM leads WHERE role NOT IN ('admin', 'admin_supremo')")
+        cursor.execute("DELETE FROM leads WHERE role NOT IN ('admin', 'admin_supremo', 'supreme_admin')")
 
         conn.commit()
 
@@ -1728,7 +1776,7 @@ def set_lead_permission(lead_id: int, decision: str, vulgo: str = "") -> Optiona
 
 
 def get_lead_by_access_code(access_code: str) -> Optional[dict]:
-    """Busca e valida um lead pelo código de acesso pessoal (NX-XXXX-XXXX)."""
+    """Busca e valida um lead pelo código de acesso pessoal."""
     code = (access_code or "").strip().upper()
     if not code:
         return None
@@ -1737,5 +1785,12 @@ def get_lead_by_access_code(access_code: str) -> Optional[dict]:
     cursor.execute("SELECT * FROM leads WHERE UPPER(access_code) = ?", (code,))
     row = cursor.fetchone()
     conn.close()
+    if not row:
+        _kv_pull_all_leads()
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM leads WHERE UPPER(access_code) = ?", (code,))
+        row = cursor.fetchone()
+        conn.close()
     return dict(row) if row else None
 
